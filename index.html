@@ -92,7 +92,6 @@ input[type=range]{padding:0;width:100%;accent-color:var(--acc);border:0;backgrou
 .stb.keep{background:#1e4d2b;color:#c9f2d3}
 .tg.tt{background:#1d2b3a;color:#9cc9ff}
 .dgh{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 4px 2px;border-top:1px solid var(--line)}.dgh.top{border:0;padding-top:0}.dgh button{padding:6px 10px;font-size:13px}
-.stb.trade{background:#1d3557;color:#d6e6ff}
 #fabSel{overflow-x:auto}#fabSel button{flex:none;padding:12px 12px}#selCount{align-self:center;color:var(--acc);font-weight:700;flex:none;padding:0 4px}
 .tg{display:inline-block;font-size:10.5px;background:#2b2410;color:var(--acc);border-radius:4px;padding:0 5px;margin:2px 3px 0 0}
 .c{position:relative}.c.sel{outline:3px solid var(--acc)}
@@ -162,7 +161,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Pop (same grade)<input id="dPop" inputmode="numeric" placeholder="e.g. 3"></label><label>Pop higher<input id="dPopH" inputmode="numeric" placeholder="e.g. 0"></label></div>
     <div class="sub" id="dPopDate" style="margin-top:-6px"></div>
     <label>Grader<select id="dGrader"><option>PSA</option><option>CGC</option><option>BGS</option><option>SGC</option><option>TAG</option></select></label>
-    <label>Status<select id="dStatus"><option>Collection</option><option>For sale</option><option>For trade</option></select></label>
+    <label>Status<select id="dStatus"><option>Collection</option><option>For sale</option></select></label>
     <label>Category</label><div class="tagbox" id="dTags"></div>
     <label>Tags (several allowed)</label><div class="tagbox" id="dTagz"></div>
     <div class="btns"><button class="dan" id="dDel">Delete slab</button><button class="pri" id="dSave">Save</button></div>
@@ -223,7 +222,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
   <div class="menu">
     <h3 style="display:flex;align-items:center;gap:8px">Spreadsheet (CSV)<button type="button" id="csvHelpBtn" class="qbtn" aria-label="What do these buttons do?" aria-expanded="false">?</button></h3>
     <div class="btns"><button class="pri" id="csvOut">Download CSV</button><button class="pri" id="csvAdd">Update from CSV</button></div>
-    <p id="csvHelp" hidden>Download = your full list: certs, names, sets, grades, categories, status, tags and PSA scan links. Open it in LibreOffice or send it to Claude. Update = load a CSV back: adds new slabs and fills in details, never removes anything. If it brings PSA scan links, the app offers to download those scans.</p>
+    <p id="csvHelp" hidden>Download = your full list: certs, names, sets, grades, categories, status, pop and PSA scan links (tags stay in the app). Open it in LibreOffice or send it to Claude. Update = load a CSV back: adds new slabs; on existing slabs, filled cells replace the current values and empty cells change nothing. You see a summary before anything is saved, and it never removes slabs. Dates in POP DATE must be YYYY-MM-DD. If it brings PSA scan links, the app offers to download those scans.</p>
     <h3>Share</h3>
     <button id="storyBtn">Collage</button>
     <h3>Scans</h3>
@@ -236,7 +235,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.3.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.4.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -248,7 +247,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const certOf=v=>String(v??'').replace(/\D/g,'');
 const okCert=c=>c.length>=6&&c.length<=12;
-const STATUSES=['Collection','For sale','For trade'],DEF_TAGS=['swirl'];let stF=null,tagF=null,dupF=false,favF=false,dupMode='exact';
+const STATUSES=['Collection','For sale'],DEF_TAGS=['swirl'];let stF=null,tagF=null,dupF=false,favF=false,dupMode='exact';
 function tagList(){const o=[...DEF_TAGS];for(const s of slabs)for(const t of s.tags||[])if(!o.includes(t))o.push(t);return o}
 let slabs=[],db=null,mode='',tab='all',cur=null,scanTarget=null,catF=null,dCat='',selMode=false;const sel=new Set();
 const DEF_CATS=['Vintage','Prize','Stamped','Black Star','Set Cosmos'],extraCats=[];
@@ -322,7 +321,7 @@ function render(){
     :`<div class="empty">${slabs.length?'Nothing here.':'No slabs yet.<br><br>Tap + Cert to add one, or ☰ → Update from CSV to load your list.'}</div>`;
 }
 function cardHTML(s,badge){const gr=s.grader||(s.cert.length===10?'CGC':'PSA');
-  return `<div class="c${sel.has(s.id)?' sel':''}" data-id="${s.id}"><span class="ck">${sel.has(s.id)?'✓':''}</span>${badge||''}${!badge&&s.isNew?'<span class="stb keep" style="left:6px;right:auto;top:auto;bottom:6px">NEW</span>':''}${!badge&&s.status&&s.status!=='Collection'?`<span class="stb${s.status==='For trade'?' trade':''}">${s.status.toUpperCase()}</span>`:''}<div class="th">${s.scan?`<img loading="lazy" src="${s.thumb||s.scan}" alt="">`:`<button class="addscan" data-add="${s.id}">+ Add scan</button>`}<button class="fav${s.fav?' on':''}" data-fav="${s.id}" aria-label="${s.fav?'Remove from':'Add to'} favourites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></button></div>
+  return `<div class="c${sel.has(s.id)?' sel':''}" data-id="${s.id}"><span class="ck">${sel.has(s.id)?'✓':''}</span>${badge||''}${!badge&&s.isNew?'<span class="stb keep" style="left:6px;right:auto;top:auto;bottom:6px">NEW</span>':''}${!badge&&s.status&&s.status!=='Collection'?`<span class="stb">${s.status.toUpperCase()}</span>`:''}<div class="th">${s.scan?`<img loading="lazy" src="${s.thumb||s.scan}" alt="">`:`<button class="addscan" data-add="${s.id}">+ Add scan</button>`}<button class="fav${s.fav?' on':''}" data-fav="${s.id}" aria-label="${s.fav?'Remove from':'Add to'} favourites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></button></div>
     <div class="ci"><div class="cert">#${esc(s.cert)}</div><div class="sub">${esc([s.name&&(s.name+(s.num?' #'+s.num:'')),s.grade&&(gr+' '+s.grade),s.pop!=null&&('Pop '+s.pop+(s.popHigher===0?' top':''))].filter(Boolean).join(' · '))||'&nbsp;'}</div>${s.set?`<div class="sub">${esc(s.set)}</div>`:''}${s.cat?`<span class="tg">${esc(s.cat)}</span>`:''}${(s.tags||[]).map(t=>`<span class="tg tt">#${esc(t)}</span>`).join('')}</div></div>`}
 
 /* ---------- duplicates: same card (+ same version) ---------- */
@@ -467,31 +466,45 @@ $('#csvIn').onclick=async e=>{if(e)addOnly=false;
   col.grade=find(/grade(?!r)|note psa/);col.cat=find(/categor|cat[ée]gor|^cat$|^type$/);
   col.set=find(/^set$|^set |s[ée]rie|series|^product|^produit/);col.num=find(/^#$|^no\.?$|^card ?#|^number$/);
   col.name=find(/name|card|player|carte|nom|desc|subject|title/);if(col.name===col.num)col.name=null;
-  col.grader=find(/grader|grading|company/);col.status=find(/^status|^statut/);col.tags=find(/^tags?$|^[ée]tiquettes?$/);col.fav=find(/^fav|^favori/);col.psaset=find(/^psa set/);col.front=find(/img_front|front/);col.back=find(/img_back|back/);col.year=find(/^year$|ann[ée]e/);col.popH=find(/pop.*(higher|sup)/);col.pop=find(/^(psa )?pop(ulation)?$/);col.popDate=find(/^pop date/);
+  col.grader=find(/grader|grading|company/);col.status=find(/^status|^statut/);col.fav=find(/^fav|^favori/);col.psaset=find(/^psa set/);col.front=find(/img_front|front/);col.back=find(/img_back|back/);col.year=find(/^year$|ann[ée]e/);col.popH=find(/pop.*(higher|sup)/);col.pop=find(/^(psa )?pop(ulation)?$/);col.popDate=find(/^pop date/);
   let data=rows.slice(1);
   if(col.cert==null){if(okCert(certOf(rows[0][0]))){col.cert=0;data=rows}else return toast('No cert column found in the sheet',5000)}
-  const seen=new Set(),ch=[];let add=0,upd=0,noCert=0;
+  const onlyAdd=addOnly;addOnly=false;
+  /* CSV rules (see CLAUDE.md): a filled cell replaces the current value, an empty cell changes nothing.
+     Tags are app-only (never read). POP DATE must be YYYY-MM-DD. Unknown status text is ignored. */
+  const seen=new Set(),adds=[],upds=[],nf={};let noCert=0,badDate=0,badSt=0;
   const get=(r,k)=>col[k]!=null?(r[col[k]]||'').trim():'';
   for(const r of data){const c=certOf(r[col.cert]);if(!okCert(c)){if(r.some(x=>x.trim()))noCert++;continue}if(seen.has(c))continue;seen.add(c);
     const v={name:get(r,'name'),grade:get(r,'grade'),set:get(r,'set'),num:get(r,'num'),year:get(r,'year'),grader:get(r,'grader').toUpperCase(),psaFront:get(r,'front'),psaBack:get(r,'back')};
-    if(col.tags!=null){const t=get(r,'tags');if(t)v.tags=t.split(/[;,|]/).map(x=>x.trim().toLowerCase().replace(/^#/,'')).filter(Boolean)}
     if(col.psaset!=null)v.psaSet=get(r,'psaset');
-    for(const [k,f] of [['pop','pop'],['popHigher','popH']])if(col[f]!=null&&/\d/.test(get(r,f)))v[k]=+get(r,f).replace(/\D/g,'');if(col.popDate!=null)v.popDate=get(r,'popDate');
+    for(const [k,f] of [['pop','pop'],['popHigher','popH']])if(col[f]!=null&&/\d/.test(get(r,f)))v[k]=+get(r,f).replace(/\D/g,'');
+    if(col.popDate!=null){const d=get(r,'popDate');if(d){const m=d.match(/^(\d{4}-\d{2}-\d{2})(?:[ T][\d:.]*)?$/);if(m)v.popDate=m[1];else badDate++}}
     if(col.fav!=null&&/^(yes|oui|1|x|true|♥)$/i.test(get(r,'fav')))v.fav=true;
-    if(col.status!=null){const t=get(r,'status').toLowerCase();v.status=/sale|vend/.test(t)?'For sale':/trade|[ée]chang/.test(t)?'For trade':t?'Collection':''}
-    const hasCat=col.cat!=null,ct=hasCat?normCat(r[col.cat]):'';
-    let s=byCert(c);
-    if(!s){s=Object.assign(blank(c),v,{cat:ct});if(!s.popDate)s.popDate=today();slabs.push(s);ch.push(s);add++}
-    else{let chg=false;for(const k in v)if(v[k]!=null&&v[k]!==''&&v[k]!==false&&v[k]!==(s[k]??'')){s[k]=v[k];chg=true}if(hasCat&&ct!==(s.cat||'')){s.cat=ct;chg=true}if(chg){s.updatedAt=Date.now();ch.push(s);upd++}}}
-  await write('slabs',ch);
-  const gone=addOnly?[]:slabs.filter(s=>!seen.has(s.cert));let rm=0;addOnly=false;
-  if(gone.length&&confirm(`${gone.length} slab(s) on this phone are not in the spreadsheet (traded/sold?):\n${gone.slice(0,15).map(s=>'#'+s.cert).join(', ')}${gone.length>15?'…':''}\n\nOK = remove them and their scans.\nCancel = keep them.`)){
+    if(col.status!=null){const t=get(r,'status').toLowerCase();if(t){const st=/sale|vend/.test(t)?'For sale':/collec/.test(t)?'Collection':'';if(st)v.status=st;else badSt++}}
+    if(col.cat!=null){const ct=normCat(r[col.cat]);if(ct)v.cat=ct}
+    const s=byCert(c);
+    if(!s){const n=Object.assign(blank(c),v);if(!n.popDate)n.popDate=today();adds.push(n);continue}
+    /* compare with the value the app actually shows, so re-importing our own export (which writes defaults) changes nothing */
+    const eff=k=>k==='grader'?(s.grader||(s.cert.length===10?'CGC':'PSA')):k==='status'?(s.status||'Collection'):(s[k]??'');
+    const p={};for(const k in v)if(v[k]!=null&&v[k]!==''&&v[k]!==false&&v[k]!==eff(k))p[k]=v[k];
+    /* pop changed without a POP DATE in the CSV: date it today */
+    if(('pop' in p||'popHigher' in p)&&!v.popDate&&s.popDate!==today())p.popDate=today();
+    if(Object.keys(p).length){upds.push([s,p]);for(const k in p)nf[k]=(nf[k]||0)+1}}
+  const LBL={name:'name',grade:'grade',set:'set',num:'#',year:'year',grader:'grader',psaFront:'scan link',psaBack:'back scan link',psaSet:'PSA set',pop:'pop',popHigher:'pop higher',popDate:'pop date',fav:'favourite',status:'status',cat:'category'};
+  const skipped=[noCert&&`${noCert} row(s) without a valid cert`,badDate&&`${badDate} POP DATE value(s) not in YYYY-MM-DD`,badSt&&`${badSt} unknown status value(s)`].filter(Boolean);
+  if(adds.length||upds.length){
+    const msg=`This CSV will add ${adds.length} slab(s) and change ${upds.length}.`+(upds.length?`\nChanges: ${Object.entries(nf).map(([k,n])=>`${LBL[k]||k} ×${n}`).join(', ')}`:'')+(skipped.length?`\nIgnored: ${skipped.join('; ')}`:'')+`\n\nOK = apply · Cancel = change nothing`;
+    if(!confirm(msg))return toast('Nothing changed');}
+  const now=Date.now();for(const n of adds)slabs.push(n);for(const [s,p] of upds){Object.assign(s,p);s.updatedAt=now}
+  await write('slabs',[...adds,...upds.map(u=>u[0])]);const add=adds.length,upd=upds.length;
+  const gone=onlyAdd?[]:slabs.filter(s=>!seen.has(s.cert));let rm=0;
+  if(gone.length&&confirm(`${gone.length} slab(s) on this phone are not in the spreadsheet (sold?):\n${gone.slice(0,15).map(s=>'#'+s.cert).join(', ')}${gone.length>15?'…':''}\n\nOK = remove them and their scans.\nCancel = keep them.`)){
     slabs=slabs.filter(s=>seen.has(s.cert));await write('slabs',[],gone.map(s=>s.id));rm=gone.length}
-  render();toast(`${add} added · ${upd} updated · ${rm} removed${noCert?` · ${noCert} rows without cert skipped`:''}`,6000);
+  render();toast(`${add} added · ${upd} updated · ${rm} removed${skipped.length?` · ignored: ${skipped.join('; ')}`:''}`,7000);
   if(slabs.some(s=>s.psaFront&&s.src!=='psa'))setTimeout(()=>$('#psaImgs').onclick(),700);
 };
 $('#csvOut').onclick=()=>{const q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
-  deliver(`Slab Vault ${today()}.csv`,'﻿'+[['NAME','#','SET','CERT','CATEGORY','STATUS','FAVOURITE','TAGS','GRADER','GRADE','YEAR','PSA SET','POP','POP HIGHER','POP DATE','HAS SCAN','IMG_FRONT','IMG_BACK'].map(q).join(',')].concat([...slabs].sort((a,b)=>a.cert.localeCompare(b.cert,undefined,{numeric:true})).map(s=>[s.name,s.num||'',s.set||'',s.cert,s.cat||'',s.status||'Collection',s.fav?'yes':'',(s.tags||[]).join('; '),s.grader||(s.cert.length===10?'CGC':'PSA'),s.grade,s.year||'',s.psaSet||'',s.pop??'',s.popHigher??'',s.popDate||'',s.scan?'yes':'no',s.psaFront||'',s.psaBack||''].map(q).join(','))).join('\r\n'),'text/csv')};
+  deliver(`Slab Vault ${today()}.csv`,'﻿'+[['NAME','#','SET','CERT','CATEGORY','STATUS','FAVOURITE','GRADER','GRADE','YEAR','PSA SET','POP','POP HIGHER','POP DATE','HAS SCAN','IMG_FRONT','IMG_BACK'].map(q).join(',')].concat([...slabs].sort((a,b)=>a.cert.localeCompare(b.cert,undefined,{numeric:true})).map(s=>[s.name,s.num||'',s.set||'',s.cert,s.cat||'',s.status||'Collection',s.fav?'yes':'',s.grader||(s.cert.length===10?'CGC':'PSA'),s.grade,s.year||'',s.psaSet||'',s.pop??'',s.popHigher??'',s.popDate||'',s.scan?'yes':'no',s.psaFront||'',s.psaBack||''].map(q).join(','))).join('\r\n'),'text/csv')};
 $('#bkBtn').onclick=()=>deliver(`slab-vault-backup-${today()}.json`,JSON.stringify({app:'slabvault',version:2,exported:new Date().toISOString(),slabs}),'application/json');
 $('#rsBtn').onclick=async()=>{
   const f=await pick('.json,application/json');if(!f)return;let d;
