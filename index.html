@@ -158,6 +158,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <label>Card<input id="dName"></label>
     <div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px"><label>#<input id="dNum"></label><label>Set<input id="dSet"></label><label>Grade<input id="dGrade"></label></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Pop (same grade)<input id="dPop" inputmode="numeric" placeholder="e.g. 3"></label><label>Pop higher<input id="dPopH" inputmode="numeric" placeholder="e.g. 0"></label></div>
+    <div class="sub" id="dPopDate" style="margin-top:-6px"></div>
     <label>Grader<select id="dGrader"><option>PSA</option><option>CGC</option><option>BGS</option><option>SGC</option><option>TAG</option></select></label>
     <label>Status<select id="dStatus"><option>Collection</option><option>For sale</option><option>For trade</option></select></label>
     <label>Category</label><div class="tagbox" id="dTags"></div>
@@ -218,7 +219,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.1.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.2.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -363,10 +364,12 @@ function openDet(s){
   cur=s;const n=!s;s=s||blank('');
   $('#dTitle').textContent=n?'New slab':'#'+s.cert;
   pend={};drawDImg(s);
-  $('#dCert').value=s.cert;$('#dName').value=s.name;$('#dGrade').value=s.grade;$('#dNum').value=s.num||'';$('#dSet').value=s.set||'';$('#dPop').value=s.pop??'';$('#dPopH').value=s.popHigher??'';dCat=s.cat||'';drawDTags();dTagz=[...(s.tags||[])];drawDTagz();
+  $('#dCert').value=s.cert;$('#dName').value=s.name;$('#dGrade').value=s.grade;$('#dNum').value=s.num||'';$('#dSet').value=s.set||'';$('#dPop').value=s.pop??'';$('#dPopH').value=s.popHigher??'';showPopDate(s.popDate);dCat=s.cat||'';drawDTags();dTagz=[...(s.tags||[])];drawDTagz();
   $('#dDel').style.display=n?'none':'';$('#dRmScan').style.display=s.scan||s.back?'':'none';pendPsa=null;resetPaste();$('#dDlPsa').style.display=!n&&s.psaFront?'':'none';$('#dStatus').value=s.status||'Collection';$('#dGrader').value=s.grader||(s.cert.length===10?'CGC':'PSA');
   $('#det').showModal();if(n)setTimeout(()=>$('#dCert').focus(),50);
 }
+/* "Pop as of" line under the Pop fields; hidden when no date is recorded */
+function showPopDate(d,note){const e=$('#dPopDate');e.textContent=d?`Pop as of ${d}${note||''}`:'';e.hidden=!d}
 let dTagz=[];
 function drawDTagz(){const l=tagList();for(const t of dTagz)if(!l.includes(t))l.push(t);$('#dTagz').innerHTML=l.map(t=>`<button type="button" data-t="${esc(t)}" class="${dTagz.includes(t)?'on':''}">#${esc(t)}</button>`).join('')+`<button type="button" data-newt="1">+ New tag</button>`}
 $('#dTagz').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.newt){const v=(prompt('New tag (e.g. swirl, miscut, signed)')||'').trim().toLowerCase().replace(/^#/,'');if(v&&!dTagz.includes(v))dTagz.push(v)}else{const t=b.dataset.t;dTagz=dTagz.includes(t)?dTagz.filter(x=>x!==t):[...dTagz,t]}drawDTagz()};
@@ -377,7 +380,10 @@ $('#certBtn').onclick=()=>openDet(null);
 $('#dSave').onclick=async()=>{
   const c=certOf($('#dCert').value);if(!okCert(c))return toast('Enter a valid cert #');
   const d=byCert(c);if(d&&d!==cur)return toast('#'+c+' is already in your list');
-  const s=cur||blank(c);s.cert=c;s.name=$('#dName').value.trim();s.grade=$('#dGrade').value.trim();s.num=$('#dNum').value.trim();s.set=$('#dSet').value.trim();s.cat=dCat;s.tags=[...dTagz];s.isNew=false;s.status=$('#dStatus').value;s.grader=$('#dGrader').value;{const pn=v=>v.trim()===''?null:+v.replace(/\D/g,''),a=pn($('#dPop').value),b=pn($('#dPopH').value);if(a!==(s.pop??null)||b!==(s.popHigher??null)){s.pop=a;s.popHigher=b;s.popDate=today()}}if(pend.front){setScan(s,pend.front);s.src='photo';s.online=false}if(pend.back)setScan(s,pend.back,'back');pend={};if(pendPsa){const P=pendPsa;if(P.year)s.year=P.year;if(P.psaSet)s.psaSet=P.psaSet;if(P.psaFront)s.psaFront=P.psaFront;if(P.psaBack)s.psaBack=P.psaBack;pendPsa=null}s.updatedAt=Date.now();
+  const s=cur||blank(c);s.cert=c;s.name=$('#dName').value.trim();s.grade=$('#dGrade').value.trim();s.num=$('#dNum').value.trim();s.set=$('#dSet').value.trim();s.cat=dCat;s.tags=[...dTagz];s.isNew=false;s.status=$('#dStatus').value;s.grader=$('#dGrader').value;
+  /* popDate = today when: new slab, PSA page pasted, or pop numbers changed */
+  let stamp=!cur||!!pendPsa;{const pn=v=>v.trim()===''?null:+v.replace(/\D/g,''),a=pn($('#dPop').value),b=pn($('#dPopH').value);if(a!==(s.pop??null)||b!==(s.popHigher??null)){s.pop=a;s.popHigher=b;stamp=true}}if(stamp)s.popDate=today();
+  if(pend.front){setScan(s,pend.front);s.src='photo';s.online=false}if(pend.back)setScan(s,pend.back,'back');pend={};if(pendPsa){const P=pendPsa;if(P.year)s.year=P.year;if(P.psaSet)s.psaSet=P.psaSet;if(P.psaFront)s.psaFront=P.psaFront;if(P.psaBack)s.psaBack=P.psaBack;pendPsa=null}s.updatedAt=Date.now();
   const isNew=!cur;if(isNew)slabs.push(s);await putS(s);$('#det').close();render();if(overlay==='vw')vwLoad();toast(cur?'Saved':'Added #'+c);
   if(s.psaFront&&(!s.scan||s.src==='photo')&&s.src!=='psa'){getPsaImg(s.psaFront).then(async f=>{if(!f||f.online&&s.scan)return;setScan(s,f);s.online=!!f.online;s.src=f.online?'psa-link':'psa';const b=await getPsaImg(s.psaBack);if(b)s.back=b.url;await putS(s);render();toast('Official PSA scan saved for #'+s.cert)})}
 };
@@ -412,7 +418,8 @@ $('#oneIn').onchange=async e=>{const f=e.target.files[0],t=scanTarget;if(!f||!t)
   catch(x){toast('Could not read image')}};
 
 /* ---------- files ---------- */
-const today=()=>new Date().toISOString().slice(0,10);
+/* local date (YYYY-MM-DD): toISOString() would give tomorrow's date in the evening in Québec */
+const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
 async function deliver(name,data,type){
   const blob=new Blob([data],{type});
   try{const file=new File([blob],name,{type});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return}}catch(e){if(e.name==='AbortError')return}
@@ -457,7 +464,7 @@ $('#csvIn').onclick=async e=>{if(e)addOnly=false;
     if(col.status!=null){const t=get(r,'status').toLowerCase();v.status=/sale|vend/.test(t)?'For sale':/trade|[ée]chang/.test(t)?'For trade':t?'Collection':''}
     const hasCat=col.cat!=null,ct=hasCat?normCat(r[col.cat]):'';
     let s=byCert(c);
-    if(!s){s=Object.assign(blank(c),v,{cat:ct});slabs.push(s);ch.push(s);add++}
+    if(!s){s=Object.assign(blank(c),v,{cat:ct});if(!s.popDate)s.popDate=today();slabs.push(s);ch.push(s);add++}
     else{let chg=false;for(const k in v)if(v[k]!=null&&v[k]!==''&&v[k]!==false&&v[k]!==(s[k]??'')){s[k]=v[k];chg=true}if(hasCat&&ct!==(s.cat||'')){s.cat=ct;chg=true}if(chg){s.updatedAt=Date.now();ch.push(s);upd++}}}
   await write('slabs',ch);
   const gone=addOnly?[]:slabs.filter(s=>!seen.has(s.cert));let rm=0;addOnly=false;
@@ -817,7 +824,7 @@ function usePaste(h,t){t=t||'';const src=/<(?:html|head|body|meta|div|img)\b/i.t
   if(!typed&&o.cert)$('#dCert').value=o.cert;
   $('#dName').value=tcase(o.subject);if(o.num)$('#dNum').value=o.num;$('#dSet').value=o.variety||o.brand||$('#dSet').value;$('#dGrader').value='PSA';
   const g=(o.grade.match(/(\d+(\.5)?)(\s*\(\w+\))?\s*$/)||[]);const gr=g[1]?g[1]+(g[3]||''):(/authentic/i.test(o.grade)?'Authentic':'');if(gr)$('#dGrade').value=gr;
-  pendPsa={year:o.year,psaSet:[o.brand,o.variety].filter(Boolean).join(' · '),psaFront:o.front,psaBack:o.back};if(o.pop!=null)$('#dPop').value=o.pop;if(o.popHigher!=null)$('#dPopH').value=o.popHigher;
+  pendPsa={year:o.year,psaSet:[o.brand,o.variety].filter(Boolean).join(' · '),psaFront:o.front,psaBack:o.back};showPopDate(today(),' (after Save)');if(o.pop!=null)$('#dPop').value=o.pop;if(o.popHigher!=null)$('#dPopH').value=o.popHigher;
   if(!dCat){const u=pendPsa.psaSet.toUpperCase();dCat=/PRIZE PACK/.test(u)?'Prize':/\bSVP\b|BLACK STAR/.test(u)?'Black Star':(o.year&&+o.year<=2010)?'Vintage':/STAMP|PURCHASE BONUS|STAFF|PRERELEASE/.test(u)?'Stamped':'';drawDTags()}
   b.className='pastebox ok';b.textContent=`Filled: ${[tcase(o.subject),o.num&&'#'+o.num,gr&&'PSA '+gr,o.year,o.pop!=null&&'pop '+o.pop+(o.popHigher!=null?' ('+o.popHigher+' higher)':''),o.front&&'scan link found'].filter(Boolean).join(' · ')}.${o.pop==null?' Pop not in the copied text: type it below.':''} Check, then Save.`}
 /* ---------- read pasted PSA cert page text (details + scan links) ---------- */
