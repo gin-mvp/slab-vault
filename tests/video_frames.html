@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><body><video id="v" muted playsinline autoplay></video><script>
+/* Contact sheet of a screen recording, captured while it PLAYS (seeking in headless Edge returns the same frame).
+   Put the video at tests/out/v.mp4, open http://127.0.0.1:8765/tests/video_frames.html through srv.py in headless Edge
+   with --autoplay-policy=no-user-gesture-required; it POSTs "frames N\n<jpeg data URL>" to out/result.txt.
+   Decode with: py -c "import base64,sys;t=open(sys.argv[1]).read().split('\n',1);open(sys.argv[2],'wb').write(base64.b64decode(t[1].split(',',1)[1]))" out/result.txt out/sheet.jpg */
+const v=document.getElementById('v');v.src='out/v.mp4';const cols=8,rows=5,w=180,N=cols*rows;let h,c,x,i=0,sent=false;
+function send(){if(sent)return;sent=true;fetch('/result',{method:'POST',body:'frames '+i+'\n'+c.toDataURL('image/jpeg',.85)})}
+v.addEventListener('loadedmetadata',()=>{h=Math.round(w*v.videoHeight/v.videoWidth);c=document.createElement('canvas');c.width=cols*w;c.height=rows*h;x=c.getContext('2d');x.fillStyle='#f0f';x.font='bold 16px sans-serif';
+  const step=v.duration/N;
+  const cb=(now,md)=>{const t=md.mediaTime;if(i<N&&t>=i*step){x.drawImage(v,(i%cols)*w,Math.floor(i/cols)*h,w,h);x.fillText(t.toFixed(1)+'s',(i%cols)*w+4,Math.floor(i/cols)*h+18);i++}
+    if(i<N&&!v.ended)v.requestVideoFrameCallback(cb);else send()};
+  v.requestVideoFrameCallback(cb);v.play()});
+v.addEventListener('ended',send);
+</script></body></html>

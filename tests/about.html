@@ -1,0 +1,19 @@
+<script>
+(function(){
+  const R=[];const ok=(n,c)=>R.push((c?'PASS ':'FAIL ')+n);
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  addEventListener('load',()=>setTimeout(async()=>{
+    try{
+      for(let i=0;i<50&&mode==='';i++)await wait(100);
+      const b=document.getElementById('aboutBtn');
+      ok('? button sits next to the title',!!b&&b.parentElement.textContent.startsWith('Slab Vault'));
+      b.click();ok('about dialog opens',about.open);
+      ok('title "Where is my data?"',about.querySelector('h2').textContent==='Where is my data?');
+      about.querySelector('[data-close]').click();ok('✕ closes it',!about.open);
+      menuBtn.click();csvHelpBtn.click();ok('CSV ? still toggles',!csvHelp.hidden);csvHelpBtn.click();ok('CSV ? hides again',csvHelp.hidden);menu.close();
+      ok('version label '+appVer.textContent,/^v\d+\.\d+\.\d+$/.test(appVer.textContent));
+    }catch(e){R.push('FAIL exception: '+e.message)}
+    fetch('/result',{method:'POST',body:R.join('\n')+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none')}).catch(()=>{});
+  },800));
+})();
+</script>

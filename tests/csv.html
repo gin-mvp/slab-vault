@@ -1,0 +1,81 @@
+<script>
+(function(){
+  const R=[];const ok=(n,c)=>R.push((c?'PASS ':'FAIL ')+n);
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  let answer=true,msgs=[];window.confirm=m=>{msgs.push(m);return answer};
+  HTMLAnchorElement.prototype.click=function(){};
+  let lastBlob=null;const oc=URL.createObjectURL;URL.createObjectURL=b=>{lastBlob=b;return oc.call(URL,b)};
+  const d0=new Date(),p=n=>String(n).padStart(2,'0'),TODAY=`${d0.getFullYear()}-${p(d0.getMonth()+1)}-${p(d0.getDate())}`;
+  const get=async c=>(await all('slabs')).find(s=>s.cert===c);
+  const runCsv=async(text,btn)=>{pick=async()=>new File([text],'u.csv',{type:'text/csv'});menuBtn.click();(btn||csvAdd).click();await wait(700)};
+  addEventListener('load',()=>setTimeout(async()=>{
+    try{
+      for(let i=0;i<50&&mode==='';i++)await wait(100);
+      if(mode!=='idb')throw new Error('no idb');
+      const mk=(cert,o)=>Object.assign(blank(cert),o);
+      const seed=[
+        mk('300000001',{name:'Old Name',grade:'9',cat:'Vintage',status:'For sale',fav:true,tags:['swirl'],pop:5,popHigher:1,popDate:'2025-01-02'}),
+        mk('300000002',{name:'B',pop:3,popDate:'2024-01-01'}),
+        mk('300000003',{name:'C',pop:7,popDate:'2024-02-02'}),
+        mk('300000004',{name:'D',grade:'10',cat:'Prize'}),
+        mk('300000007',{name:'G',status:'Collection',fav:true}),
+      ];
+      slabs.push(...seed);await write('slabs',seed);render();
+      ok('UI: status choices = Collection, For sale',[...dStatus.options].map(o=>o.value).join('|')==='Collection|For sale');
+      drawFilt();ok('UI: no For trade filter chip',!/trade/i.test(filtBody.textContent));
+
+      const csv=['CERT,NAME,CATEGORY,STATUS,TAGS,FAVOURITE,POP,POP DATE',
+        '300000001,New Name,,trade,foo,,6,',
+        '300000002,,,,,,4,12/19/26',
+        '300000003,,,,,,8,2025-06-30',
+        '300000004,,,,,,,',
+        '300000005,New,Prize,Collection,bar,,2,',
+        '300000006,New F,,,,,,2026-01-05 00:00:00',
+        'abc,Bad,,,,,,',
+        '300000007,,,sale,,no,,'].join('\n');
+
+      /* 1. Cancel: nothing may change */
+      answer=false;msgs=[];const before=JSON.stringify(await all('slabs'));
+      await runCsv(csv);
+      ok('preview shown once',msgs.length===1);
+      const m=msgs[0]||'';
+      ok('preview counts: add 2, change 4',/add 2 slab\(s\) and change 4/.test(m));
+      ok('preview lists pop ×3',/pop ×3/.test(m));
+      ok('preview lists ignored: 1 bad cert, 1 bad date, 1 unknown status',/1 row\(s\) without a valid cert/.test(m)&&/1 POP DATE value\(s\) not in YYYY-MM-DD/.test(m)&&/1 unknown status/.test(m));
+      ok('Cancel changes nothing in storage',JSON.stringify(await all('slabs'))===before&&slabs.length===5);
+
+      /* 2. Apply */
+      answer=true;msgs=[];await runCsv(csv);
+      const A=await get('300000001'),B=await get('300000002'),C=await get('300000003'),D=await get('300000004'),E=await get('300000005'),F=await get('300000006'),G=await get('300000007');
+      ok('A: filled cell overwrites name',A.name==='New Name');
+      ok('A: empty Category keeps Vintage',A.cat==='Vintage');
+      ok('A: unknown status "trade" keeps For sale',A.status==='For sale');
+      ok('A: TAGS column ignored, tags kept',JSON.stringify(A.tags)==='["swirl"]');
+      ok('A: empty grade kept',A.grade==='9');
+      ok('A: pop 6, popDate today (no POP DATE given)',A.pop===6&&A.popDate===TODAY);
+      ok('B: bad date ignored -> pop 4, popDate today',B.pop===4&&B.popDate===TODAY);
+      ok('C: valid POP DATE used',C.pop===8&&C.popDate==='2025-06-30');
+      ok('D: all-empty row changes nothing',D.grade==='10'&&D.cat==='Prize'&&D.updatedAt===seed[3].updatedAt);
+      ok('E: new slab, Prize, Collection, pop 2, today, no tags',E&&E.cat==='Prize'&&E.status==='Collection'&&E.pop===2&&E.popDate===TODAY&&!E.tags);
+      ok('F: date with time accepted as 2026-01-05',F&&F.popDate==='2026-01-05');
+      ok('G: "sale" -> For sale; "no" leaves favourite on',G.status==='For sale'&&G.fav===true);
+      ok('7 slabs total',slabs.length===7);
+
+      /* 3. Export has no TAGS; round trip changes nothing */
+      lastBlob=null;menuBtn.click();csvOut.click();await wait(300);
+      const out=(await lastBlob.text()).replace(/^\uFEFF/,'');const hdr=out.split('\r\n')[0];
+      ok('export header has no TAGS',!/TAGS/.test(hdr)&&/"POP DATE"/.test(hdr));
+      ok('export has no tag values',!/swirl/.test(out));
+      msgs=[];await runCsv(out);
+      ok('round trip: no preview (nothing to change)',msgs.length===0);
+      ok('round trip: storage unchanged',(await all('slabs')).length===7&&(await get('300000001')).name==='New Name');
+
+      /* 4. Sync: Cancel at preview also blocks removal */
+      answer=false;msgs=[];await runCsv('CERT,NAME\n300000001,Renamed Again',csvIn);
+      ok('sync+cancel: nothing removed or renamed',slabs.length===7&&(await all('slabs')).length===7&&(await get('300000001')).name==='New Name');
+      ok('version label '+appVer.textContent,/^v\d+\.\d+\.\d+$/.test(appVer.textContent));
+    }catch(e){R.push('FAIL exception: '+e.message)}
+    fetch('/result',{method:'POST',body:R.join('\n')+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none')}).catch(()=>{});
+  },800));
+})();
+</script>

@@ -1,0 +1,49 @@
+<script>
+/* test harness: runs after the app script, on a throwaway profile */
+(function(){
+  const R=[];const ok=(name,cond)=>R.push((cond?'PASS ':'FAIL ')+name);
+  window.confirm=()=>true;
+  let lastBlob=null;const oc=URL.createObjectURL;URL.createObjectURL=b=>{lastBlob=b;return oc.call(URL,b)};
+  HTMLAnchorElement.prototype.click=function(){}; /* swallow the download */
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  addEventListener('load',()=>setTimeout(async()=>{
+    try{
+      for(let i=0;i<50&&mode==='';i++)await wait(100);
+      ok('storage mode is idb (got "'+mode+'")',mode==='idb');
+      if(mode!=='idb')throw new Error('no IndexedDB in this run');
+      /* seed: one slab + one leftover queue item (as an old version would have left) */
+      const s=blank('123456789');s.name='Test Card';slabs.push(s);await putS(s);
+      await write('queue',[{id:'oldq',img:'x',cands:[]}]);
+      ok('seeded slab stored',(await all('slabs')).length===1);
+      ok('seeded leftover queue item stored',(await all('queue')).length===1);
+      render();
+      /* UI clicks */
+      ok('card rendered',!!document.querySelector('.c[data-id]'));
+      document.getElementById('certBtn').click();ok('+ Cert opens editor',document.getElementById('det').open);document.getElementById('det').close();
+      document.querySelector('.c[data-id] .ci').click();ok('tap card opens editor (no scan)',document.getElementById('det').open);document.getElementById('det').close();
+      document.getElementById('menuBtn').click();ok('menu opens',document.getElementById('menu').open);
+      /* backup */
+      lastBlob=null;document.getElementById('bkBtn').click();await wait(300);
+      const bk=JSON.parse(await lastBlob.text());
+      ok('backup has 1 slab',bk.slabs.length===1&&bk.slabs[0].name==='Test Card');
+      ok('backup has no queue key',!('queue' in bk));
+      ok('backup version 2',bk.version===2);
+      /* wipe */
+      document.getElementById('menuBtn').click();document.getElementById('wipe').click();await wait(300);
+      ok('wipe empties slabs',(await all('slabs')).length===0&&slabs.length===0);
+      ok('wipe empties queue store',(await all('queue')).length===0);
+      /* restore an OLD-format backup that still carries a queue */
+      const old=Object.assign({},bk,{queue:[{id:'q9',img:'x',cands:[]}]});
+      pick=async()=>new File([JSON.stringify(old)],'b.json',{type:'application/json'});
+      document.getElementById('menuBtn').click();document.getElementById('rsBtn').click();await wait(500);
+      const st=await all('slabs');
+      ok('restore brings slab back',st.length===1&&st[0].name==='Test Card'&&st[0].cert==='123456789'&&slabs.length===1);
+      ok('restore ignores old queue',(await all('queue')).length===0);
+      ok('restored slab rendered',!!document.querySelector('.c[data-id]'));
+    }catch(e){R.push('FAIL exception: '+e.message)}
+    const out=R.join('\n')+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none');
+    document.body.setAttribute('data-r',out);
+    fetch('/result',{method:'POST',body:out}).catch(()=>{});
+  },800));
+})();
+</script>

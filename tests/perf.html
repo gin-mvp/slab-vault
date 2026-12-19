@@ -1,0 +1,34 @@
+<script>
+(function(){
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const LT=[];try{new PerformanceObserver(l=>{for(const e of l.getEntries())LT.push([Math.round(e.startTime),Math.round(e.duration)])}).observe({type:'longtask',buffered:true})}catch(e){}
+  const post=b=>fetch('/result',{method:'POST',body:b+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none')});
+  addEventListener('load',()=>setTimeout(async()=>{
+    try{
+      for(let i=0;i<100&&mode==='';i++)await wait(100);
+      if(!localStorage.getItem('perfSeeded')){
+        const mkImg=(w,h,seed)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');const id=x.createImageData(w,h);let r=seed;for(let i=0;i<id.data.length;i+=4){r=(r*1103515245+12345)&0x7fffffff;const n=r&63;id.data[i]=(i/4%w)/w*200+n;id.data[i+1]=n*2;id.data[i+2]=150+n;id.data[i+3]=255}x.putImageData(id,0,0);return c};
+        const V=[];for(let k=0;k<4;k++){const big=mkImg(1600,2400,k+1);V.push({scan:big.toDataURL('image/jpeg',.9),back:big.toDataURL('image/jpeg',.85),thumb:mkImg(420,630,k+7).toDataURL('image/jpeg',.8)})}
+        for(let i=0;i<300;i++){const v=V[i%4];const s=Object.assign(blank(String(10000000+i)),{createdAt:i,name:'Card '+i,set:'Set '+(i%20),cat:['A','B','C'][i%3],tags:i%5?[]:['t'],scan:v.scan+'',back:v.back+'',thumb:v.thumb+'',src:'psa'});await putS(s)}
+        localStorage.setItem('perfSeeded',String(V[0].scan.length));location.reload();return}
+      const T0=performance.now();await wait(4000);
+      const r=[];r.push('slabs '+slabs.length+', front scan '+Math.round(localStorage.getItem('perfSeeded')/1024)+' KB each');
+      const nav=performance.getEntriesByType('navigation')[0];
+      r.push('memory used (JS heap): '+(performance.memory?Math.round(performance.memory.usedJSHeapSize/1e6)+' MB':'n/a'));
+      const t=async(name,fn)=>{const a=performance.now();fn();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));r.push(name+': '+Math.round(performance.now()-a)+' ms')};
+      await t('render()',()=>render());
+      await t('Select on',()=>selBtn.click());
+      await t('tap card (select)',()=>document.querySelector('#list .c .cert').click());
+      await t('Select Done',()=>selDone.click());
+      await t('fav toggle',()=>document.querySelector('#list .c .fav').click());
+      await t('filter cat A',()=>{filtBtn.click();document.querySelector('#filtBody button[data-g="cat"][data-v="A"]').click();filtDlg.close()});
+      await t('clear filter',()=>{document.querySelector('#actRow button[data-g="cat"]').click()});
+      await t('sort name',()=>{sortBtn.click();document.querySelector('#sortList button[data-k="name"]').click();sortDlg.close()});
+      await t('open ? dialog',()=>about.showModal());about.close();
+      r.push('long tasks (start ms, duration ms): '+LT.map(x=>x.join('/')).join(' '));
+      r.push('DOM html size: '+Math.round(document.documentElement.outerHTML.length/1e6)+' MB');
+      post(r.join('\n'));
+    }catch(e){post('FAIL '+e.message+' '+e.stack)}
+  },300));
+})();
+</script>
