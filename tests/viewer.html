@@ -1,24 +1,81 @@
 <script>
-/* Viewer top bar (v3.7.0): "Edit Slab" opens the slab form; "Edit" unfolds the image tools. Made-up slabs only. */
+/* Viewer (v3.8.0): "Edit Slab" opens the slab form; "Edit" unfolds the image tools; Enhance = Looks / Adjust / Effects,
+   shown on a canvas, never written to the slab; Save image = normal scan, Save edited = enhanced copy. Made-up slabs only. */
 (function(){
   const R=[];const ok=(n,c)=>R.push((c?'PASS ':'FAIL ')+n);const wait=ms=>new Promise(r=>setTimeout(r,ms));
-  const cv=document.createElement('canvas');cv.width=60;cv.height=100;cv.getContext('2d').fillRect(0,0,60,100);const px=cv.toDataURL();
-  const shown=el=>el.offsetHeight>0;
+  /* a coloured test scan: red header, blue/green body, white stripe */
+  const cv=document.createElement('canvas');cv.width=120;cv.height=200;const g=cv.getContext('2d');g.fillStyle='#3060c0';g.fillRect(0,0,120,200);g.fillStyle='#c03030';g.fillRect(0,0,120,40);g.fillStyle='#40a040';g.fillRect(20,60,80,100);g.fillStyle='#fff';g.fillRect(55,60,10,100);
+  const px=cv.toDataURL('image/png');
+  const shown=el=>el.offsetHeight>0;const until=async f=>{for(let i=0;i<60&&!f();i++)await wait(50);return f()};
+  const pix=(c,x,y)=>[...c.getContext('2d').getImageData(Math.round(x*c.width),Math.round(y*c.height),1,1).data].slice(0,3);
   addEventListener('load',()=>setTimeout(async()=>{
     try{
       for(let i=0;i<50&&mode==='';i++)await wait(100);
-      const S=[Object.assign(blank('91000001'),{name:'Card A',scan:px}),Object.assign(blank('91000002'),{name:'Card B',scan:px})];slabs.push(...S);render();
+      const S=[Object.assign(blank('91000001'),{name:'Card A',scan:px}),Object.assign(blank('91000002'),{name:'Card B',scan:px,back:px})];slabs.push(...S);render();
+      const before=JSON.stringify(S.map(s=>[s.scan,s.back,s.updatedAt]));
       openViewer(S[0]);await wait(100);
       ok('top buttons: Edit Slab then Edit',vwEdit.textContent==='Edit Slab'&&vwTools.textContent==='Edit'&&vwEdit.nextElementSibling===vwTools);
       ok('image tools folded on open',!shown(vwBar)&&!shown(vwEnh));
       const h0=vwStage.offsetHeight;vwTools.click();await wait(50);
       ok('Edit unfolds the tools',shown(vwBar)&&vwTools.classList.contains('on')&&vwTools.getAttribute('aria-expanded')==='true');
       ok('stage shrinks to make room',vwStage.offsetHeight<h0);
-      vwEnhB.click();await wait(30);ok('Enhance still opens its sliders',shown(vwEnh));
+      const bar=[...vwBar.querySelectorAll('button')].map(b=>b.textContent).join(',');
+      ok('bar has no Zoom, Rotate, Tilt or Reset ('+bar+')',!/Zoom|Rotate|Tilt|Reset/.test(bar)&&/Enhance/.test(bar)&&/Save image/.test(bar));
+      ok('no tilt glare left',!document.getElementById('vwGlare')&&!document.getElementById('vwTiltB'));
+
+      /* Looks */
+      vwEnhB.click();await wait(50);ok('Enhance opens on Looks',shown(vwEnh)&&shown(eLooks)&&!shown(eSlider));
+      await until(()=>eLooks.querySelectorAll('canvas').length===12);
+      ok('12 looks with live thumbnails',eLooks.querySelectorAll('button').length===12&&eLooks.querySelectorAll('canvas').length===12);
+      ok('Original look selected, canvas hidden',eLooks.querySelector('.on').dataset.look==='none'&&vwCan.hidden);
+      eLooks.querySelector('[data-look="noir"]').click();await until(()=>!vwCan.hidden);
+      ok('a look shows the edited canvas over the scan',!vwCan.hidden&&vImg.style.visibility==='hidden'&&vwEnhB.classList.contains('on'));
+      let c=pix(vwCan,.5,.5);ok('Noir is black and white ('+c+')',Math.abs(c[0]-c[1])<6&&Math.abs(c[1]-c[2])<6);
+      ok('intensity slider shows for a look',shown(eSlider)&&eLbl.textContent==='Intensity'&&eVal.value==='100');
+      eVal.value=0;eVal.dispatchEvent(new Event('input'));eVal.dispatchEvent(new Event('change'));await wait(150);
+      c=pix(vwCan,.5,.15);ok('intensity 0 = original colours ('+c+')',c[0]>150&&c[1]<90);
+      eVal.value=100;eVal.dispatchEvent(new Event('input'));
+      /* Before */
+      document.getElementById('eBefore').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await wait(30);ok('hold Before shows the original',vwCan.hidden&&vImg.style.visibility==='');
+      document.getElementById('eBefore').dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));await until(()=>!vwCan.hidden);ok('release Before shows the edit again',!vwCan.hidden);
+
+      /* Adjust */
+      eLooks.querySelector('[data-look="none"]').click();
+      document.querySelector('#eTabs [data-tab="adjust"]').click();await wait(30);
+      const tools=[...eToolRow.querySelectorAll('button')].map(b=>b.textContent).join(',');
+      ok('adjust tools: '+tools,tools==='Brightness,Contrast,Highlights,Shadows,Saturation,Vibrance,Warmth,Tint,Sharpen');
+      ok('one slider for the chosen tool',shown(eSlider)&&eLbl.textContent==='Brightness'&&eVal.min==='-100');
+      eVal.value=60;eVal.dispatchEvent(new Event('input'));eVal.dispatchEvent(new Event('change'));await until(()=>!vwCan.hidden);await wait(150);
+      c=pix(vwCan,.1,.5);ok('brightness lifts the blue ('+c+')',c[2]>192+10);
+      ok('changed tool gets a dot, number +60',eToolRow.querySelector('[data-tool="br"]').classList.contains('set')&&eNum.textContent==='+60');
+      eToolRow.querySelector('[data-tool="warm"]').click();ok('switching tool shows its own value',eLbl.textContent==='Warmth'&&eVal.value==='0');
+      eToolRow.querySelector('[data-tool="sharp"]').click();ok('Sharpen goes 0..100',eVal.min==='0');
+      eToolRow.querySelector('[data-tool="br"]').click();eNum.click();await wait(50);ok('tap the number resets that tool',!E.adj.br&&vwCan.hidden);
+      /* Effects */
+      document.querySelector('#eTabs [data-tab="fx"]').click();
+      const fx=[...eToolRow.querySelectorAll('button')].map(b=>b.textContent).join(',');ok('effects: '+fx,fx==='Shine,Prism,Light position,Glow,Vignette,Grain,Fade');
+      eToolRow.querySelector('[data-tool="vig"]').click();eVal.value=100;eVal.dispatchEvent(new Event('input'));eVal.dispatchEvent(new Event('change'));await until(()=>!vwCan.hidden);await wait(150);
+      c=pix(vwCan,.01,.99);ok('vignette darkens the corner ('+c+')',c[2]<150);
+      for(const k of['shine','prism','glow','grain','fade','lpos']){E.adj[k]=70}let err='';try{eProcess(await loadImg(px),300,eParams(),document.createElement('canvas'))}catch(x){err=x.message}ok('all effects together render',!err);
+      for(const k of ELOOKS.map(x=>x[0])){try{eProcess(await loadImg(px),200,eParams(k,100,{}),document.createElement('canvas'))}catch(x){err+=k+':'+x.message}}ok('every look renders '+err,!err);
+
+      /* both saves available while an edit is on */
+      let saved=null;const old=window.dlFiles;window.dlFiles=async f=>{saved=f};
+      ok('Save edited shows while an edit is on',!vwSaveE.hidden&&shown(vwSaveE)&&shown(vwSave));
+      vwSaveE.click();await until(()=>saved);ok('Save edited = enhanced JPEG ('+(saved&&saved[0].name)+')',saved&&/-enhanced\.jpg$/.test(saved[0].name)&&saved[0].type==='image/jpeg'&&saved[0].size>500);
+      saved=null;vwSave.click();await until(()=>saved);ok('Save image = the normal scan, edit kept ('+(saved&&saved[0].name)+')',saved&&!/-enhanced/.test(saved[0].name)&&!eNeutral()&&!vwCan.hidden);
+      eReset.click();await wait(50);ok('Reset clears everything and hides Save edited',eNeutral()&&vwCan.hidden&&!vwEnhB.classList.contains('on')&&vwSaveE.hidden);
+      window.dlFiles=old;
+      /* swipe keeps the look; back side too */
+      eLooks.hidden=false;document.querySelector('#eTabs [data-tab="looks"]').click();eLooks.querySelector('[data-look="vivid"]').click();vwStep(1);await until(()=>!vwCan.hidden);
+      ok('look stays on for the next slab',E.look==='vivid'&&!vwCan.hidden&&V.i===1);
+      vwFlip.click();await until(()=>!vwCan.hidden);ok('and on its back side',V.side==='back'&&!vwCan.hidden);
+      ok('the slabs themselves never changed',JSON.stringify(S.map(s=>[s.scan,s.back,s.updatedAt]))===before);
+      eReset.click();
       vwTools.click();await wait(30);ok('Edit again folds tools and sliders',!shown(vwBar)&&!shown(vwEnh)&&!vwTools.classList.contains('on'));
       vwTools.click();closeOverlay();await wait(100);openViewer(S[1]);await wait(50);ok('folded again next time',!shown(vwBar)&&!vwTools.classList.contains('on'));
       vwEdit.click();await wait(50);ok('Edit Slab opens the slab form',det.open);det.close();closeOverlay();
-    }catch(e){R.push('FAIL exception: '+e.message)}
+    }catch(e){R.push('FAIL exception: '+e.message+' '+(e.stack||'').split('\n')[1])}
     fetch('/result',{method:'POST',body:R.join('\n')+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none')}).catch(()=>{});
   },800));
 })();

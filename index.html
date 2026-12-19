@@ -57,17 +57,20 @@ dialog::backdrop{background:#000b}
 .btns{display:flex;gap:8px;flex-wrap:wrap}.btns button{flex:1}
 .full{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column}
 .full[hidden]{display:none}
-#vwStage{flex:1;position:relative;overflow:hidden;touch-action:none;perspective:1400px;min-height:0}
-#vwRot{position:absolute;inset:0;transform-origin:50% 50%;transform-style:preserve-3d;transition:transform .08s linear}
-#vwImg,#vwGlare{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;will-change:transform}
-#vwGlare{pointer-events:none;mix-blend-mode:soft-light;display:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.75) 48%,rgba(255,240,200,.35) 55%,transparent 72%);background-size:260% 260%}
+#vwStage{flex:1;position:relative;overflow:hidden;touch-action:none;min-height:0}
+#vwRot{position:absolute;inset:0}
+#vwImg,#vwCan{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;will-change:transform}
 .vtop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 12px 24px;background:linear-gradient(#000d,#0000);z-index:2}
-.vbar{display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0f1115;border-top:1px solid var(--line);overflow-x:auto;flex:none}
-.vbar button{flex:none}.vbar button.on,.chip.on{border-color:var(--acc);color:var(--acc)}
+.vbar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0f1115;border-top:1px solid var(--line);flex:none}
+.vbar button{flex:none}.vbar button[hidden]{display:none}.vbar button.on,.chip.on{border-color:var(--acc);color:var(--acc)}
 .clean .vtop,.clean .vbar,.clean #vwEnh{display:none}
 #vw:not(.tools) .vbar,#vw:not(.tools) #vwEnh{display:none}#vwTools.on{border-color:var(--acc);color:var(--acc)}.vtop button{white-space:nowrap}
 #vwCount{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:12px;color:#fffa;background:#0008;padding:2px 8px;border-radius:10px;z-index:2}
-#vwEnh{background:#0f1115;padding:10px 12px 4px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;font-size:13px;color:var(--mut);flex:none}
+#vwEnh{background:#0f1115;padding:8px 10px 6px;display:flex;flex-direction:column;gap:8px;flex:none;border-top:1px solid var(--line)}
+#vwEnh [hidden]{display:none}.etabs{display:flex;gap:6px;align-items:center}.etabs button{padding:6px 12px;font-size:13px}.etabs button.on{border-color:var(--acc);color:var(--acc)}.etabs .sp{flex:1}#eBefore{touch-action:none;user-select:none;-webkit-user-select:none}
+.looks{gap:8px}.looks button{flex:none;padding:4px;width:66px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;white-space:nowrap}.looks canvas,.looks i{width:56px;height:84px;object-fit:contain;border-radius:4px;background:#000;display:block}.looks button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+.etools button{font-size:13px;padding:6px 11px;position:relative}.etools button.on{border-color:var(--acc);color:var(--acc)}.etools button.set::after{content:"";position:absolute;top:3px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.erow{display:grid;grid-template-columns:84px 1fr 46px;gap:8px;align-items:center;font-size:13px;color:var(--mut)}#eNum{padding:4px 0;font-size:13px;text-align:center}
 #vwEnh[hidden],#vwEnh.off{display:none}
 input[type=range]{padding:0;width:100%;accent-color:var(--acc);border:0;background:none;height:32px}
 #ly{background:var(--bg)}
@@ -189,18 +192,18 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
 </dialog>
 
 <div id="vw" class="full" hidden>
-  <div id="vwStage"><div id="vwRot"><img id="vwImg" alt="" draggable="false"><div id="vwGlare"></div></div>
+  <div id="vwStage"><div id="vwRot"><img id="vwImg" alt="" draggable="false"><canvas id="vwCan" hidden></canvas></div>
     <div class="vtop"><div style="min-width:0"><div class="cert" id="vwCert"></div><div class="sub" id="vwSub"></div></div>
       <div style="display:flex;gap:6px;flex:none"><button id="vwFav" class="fav" style="position:static;width:42px;height:42px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></button><button id="vwEdit">Edit Slab</button><button id="vwTools" aria-expanded="false" aria-controls="vwBar">Edit</button><button id="vwClose" aria-label="Close">✕</button></div></div>
     <div id="vwCount"></div>
   </div>
   <div id="vwEnh" class="off">
-    <label for="eB">Brightness</label><input id="eB" type="range" min="50" max="200" value="100">
-    <label for="eC">Contrast</label><input id="eC" type="range" min="50" max="250" value="100">
-    <label for="eS">Colour</label><input id="eS" type="range" min="0" max="300" value="100">
-    <span></span><div class="hrow" style="padding-bottom:6px"><button id="eHolo">Holo boost</button><button id="eGray">B&amp;W detail</button><button id="eReset">Reset</button></div>
+    <div id="eTabs" class="etabs"><button type="button" data-tab="looks" class="on">Looks</button><button type="button" data-tab="adjust">Adjust</button><button type="button" data-tab="fx">Effects</button><span class="sp"></span><button type="button" id="eBefore">Before</button><button type="button" id="eReset">Reset</button></div>
+    <div id="eLooks" class="hrow looks"></div>
+    <div id="eToolRow" class="hrow etools" hidden></div>
+    <div id="eSlider" class="erow" hidden><span id="eLbl"></span><input id="eVal" type="range" min="-100" max="100" value="0" aria-labelledby="eLbl"><button type="button" id="eNum" title="Tap to reset">0</button></div>
   </div>
-  <div class="vbar" id="vwBar"><button id="vwFlip">Back side</button><button id="vwAddBack">+ Back scan</button><button id="vwReplace">Replace</button><button id="vwZoom">Zoom</button><button id="vwRotB">Rotate</button><button id="vwEnhB">Enhance</button><button id="vwTiltB">Tilt</button><button id="vwFit">Reset</button><button id="vwSave">Save image</button></div>
+  <div class="vbar" id="vwBar"><button id="vwFlip">Back side</button><button id="vwAddBack">+ Back scan</button><button id="vwReplace">Replace</button><button id="vwEnhB">Enhance</button><button id="vwSave">Save image</button><button id="vwSaveE" class="pri" hidden>Save edited</button></div>
 </div>
 
 <div id="ly" class="full" hidden>
@@ -263,7 +266,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.7.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.8.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -593,30 +596,31 @@ $('#wipe').onclick=async()=>{if(!confirm('Delete ALL slabs and scans on this dev
 let overlay=null;
 function openOverlay(id){if(overlay)$('#'+overlay).hidden=true;overlay=id;$('#'+id).hidden=false;history.pushState({o:id},'')}
 function closeOverlay(){if(overlay)history.back()}
-window.addEventListener('popstate',()=>{if(!overlay)return;$('#'+overlay).hidden=true;if(overlay==='vw')tiltOff();overlay=null;render()});
+window.addEventListener('popstate',()=>{if(!overlay)return;$('#'+overlay).hidden=true;overlay=null;render()});
 
 /* ---------- hands-on viewer ---------- */
-const V={list:[],i:0,side:'front',s:1,tx:0,ty:0,rot:0,fw:0,fh:0,tilt:false,ax:0,ay:0},vImg=$('#vwImg'),vGl=$('#vwGlare'),stage=$('#vwStage');
-function openViewer(s){V.list=(render.visible&&render.visible.includes(s)?render.visible:slabs).filter(x=>x.scan);V.i=Math.max(0,V.list.indexOf(s));V.side='front';V.rot=0;
+const V={list:[],i:0,side:'front',s:1,tx:0,ty:0,fw:0,fh:0},vImg=$('#vwImg'),vCan=$('#vwCan'),stage=$('#vwStage');
+function openViewer(s){V.list=(render.visible&&render.visible.includes(s)?render.visible:slabs).filter(x=>x.scan);V.i=Math.max(0,V.list.indexOf(s));V.side='front';
   $('#vw').classList.remove('clean','tools');$('#vwTools').classList.remove('on');$('#vwTools').setAttribute('aria-expanded','false');openOverlay('vw');vwLoad()}
+const vwSrc=()=>{const s=V.list[V.i];return s&&(V.side==='back'?s.back:s.scan)};
 function vwLoad(){const s=V.list[V.i];if(!s)return closeOverlay();if(V.side==='back'&&!s.back)V.side='front';
   $('#vwCert').textContent='#'+s.cert;$('#vwSub').textContent=[s.name&&(s.name+(s.num?' #'+s.num:'')),s.set,s.cat].filter(Boolean).join(' · ');
   $('#vwFlip').style.display=s.back?'':'none';$('#vwAddBack').style.display=s.back?'none':'';$('#vwFlip').textContent=V.side==='back'?'Front side':'Back side';
   $('#vwCount').textContent=`${V.i+1} / ${V.list.length}`;$('#vwFav').classList.toggle('on',!!s.fav);
-  vImg.onload=vwFit;vImg.src=V.side==='back'?s.back:s.scan;if(vImg.complete&&vImg.naturalWidth)vwFit()}
-function vwFit(){const W=stage.clientWidth,H=stage.clientHeight,iw=vImg.naturalWidth||1,ih=vImg.naturalHeight||1,sw=V.rot%180?H:W,sh=V.rot%180?W:H;
-  const k=Math.min(sw/iw,sh/ih)*.96;V.fw=iw*k;V.fh=ih*k;for(const e of [vImg,vGl]){e.style.width=V.fw+'px';e.style.height=V.fh+'px'}
+  vImg.onload=vwFit;vImg.src=vwSrc();if(vImg.complete&&vImg.naturalWidth)vwFit();
+  vCan.hidden=true;vImg.style.visibility='';E.thumbs=null;eShow();if(!$('#vwEnh').classList.contains('off'))eDraw()}
+function vwFit(){const W=stage.clientWidth,H=stage.clientHeight,iw=vImg.naturalWidth||1,ih=vImg.naturalHeight||1;
+  const k=Math.min(W/iw,H/ih)*.96;V.fw=iw*k;V.fh=ih*k;for(const e of [vImg,vCan]){e.style.width=V.fw+'px';e.style.height=V.fh+'px'}
   V.s=1;V.tx=(W-V.fw)/2;V.ty=(H-V.fh)/2;vwApply()}
 function vwClamp(){const W=stage.clientWidth,H=stage.clientHeight,w=V.fw*V.s,h=V.fh*V.s;
   V.tx=Math.min(W/2,Math.max(W/2-w,V.tx));V.ty=Math.min(H/2,Math.max(H/2-h,V.ty))}
-function vwApply(){const t=`translate(${V.tx}px,${V.ty}px) scale(${V.s})`;vImg.style.transform=t;vGl.style.transform=t;
-  $('#vwRot').style.transform=`rotate(${V.rot}deg)`+(V.tilt?` rotateX(${-V.ax}deg) rotateY(${V.ay}deg)`:'');
-  if(V.tilt)vGl.style.backgroundPosition=`${50+V.ay*3.2}% ${50+V.ax*3.2}%`}
-function toLocal(e,r){const cx=r.width/2,cy=r.height/2,x=e.clientX-r.left-cx,y=e.clientY-r.top-cy,a=-V.rot*Math.PI/180;
-  return{x:x*Math.cos(a)-y*Math.sin(a)+cx,y:x*Math.sin(a)+y*Math.cos(a)+cy}}
+const vwT=t=>{vImg.style.transform=t;vCan.style.transform=t};
+function vwApply(){vwT(`translate(${V.tx}px,${V.ty}px) scale(${V.s})`)}
+function toLocal(e,r){return{x:e.clientX-r.left,y:e.clientY-r.top}}
 function zoomAt(p,ns){ns=Math.min(12,Math.max(1,ns));const f=ns/V.s;V.tx=p.x-(p.x-V.tx)*f;V.ty=p.y-(p.y-V.ty)*f;V.s=ns;if(V.s<=1.01)vwFit();else{vwClamp();vwApply()}}
+/* gestures: pinch or double-tap to zoom, drag to pan, swipe for the next slab, single tap hides the bars */
 const P=new Map();let G=null,lastTap=0,tapT=null;
-function gStart(){const a=[...P.values()];G={s:V.s,tx:V.tx,ty:V.ty,ax:V.ax,ay:V.ay,n:a.length,p:a[0]&&{...a[0]},t:Date.now(),moved:false};
+function gStart(){const a=[...P.values()];G={s:V.s,tx:V.tx,ty:V.ty,n:a.length,p:a[0]&&{...a[0]},t:Date.now(),moved:false};
   if(a.length===2){G.d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);G.m={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}}}
 stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;stage.setPointerCapture(e.pointerId);V.r=stage.getBoundingClientRect();P.set(e.pointerId,toLocal(e,V.r));gStart()});
 stage.addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!G)return;P.set(e.pointerId,toLocal(e,V.r));const a=[...P.values()];
@@ -624,15 +628,14 @@ stage.addEventListener('pointermove',e=>{if(!P.has(e.pointerId)||!G)return;P.set
     const ns=Math.min(12,Math.max(1,G.s*d/G.d)),f=ns/G.s;V.s=ns;V.tx=m.x-(G.m.x-G.tx)*f;V.ty=m.y-(G.m.y-G.ty)*f;G.moved=true;vwClamp();vwApply();return}
   const dx=a[0].x-G.p.x,dy=a[0].y-G.p.y;if(Math.hypot(dx,dy)>8)G.moved=true;
   if(V.s>1.01){V.tx=G.tx+dx;V.ty=G.ty+dy;vwClamp();vwApply()}
-  else if(V.tilt&&!gyro){V.ay=Math.max(-18,Math.min(18,G.ay+dx/12));V.ax=Math.max(-18,Math.min(18,G.ax-dy/12));vwApply()}
-  else{vImg.style.transform=`translate(${V.tx+dx*.5}px,${V.ty}px) scale(1)`}});
+  else vwT(`translate(${V.tx+dx*.5}px,${V.ty}px) scale(1)`)});
 function pEnd(e){if(!P.has(e.pointerId))return;const p=P.get(e.pointerId);P.delete(e.pointerId);
   if(G&&G.n===1&&P.size===0){const dx=p.x-G.p.x,dy=p.y-G.p.y;
     if(!G.moved&&Date.now()-G.t<300){const now=Date.now();
       if(now-lastTap<320){clearTimeout(tapT);lastTap=0;zoomAt(p,V.s>1.5?1:3)}
       else{lastTap=now;tapT=setTimeout(()=>$('#vw').classList.toggle('clean'),320)}}
-    else if(V.s<=1.01&&!V.tilt&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.3){vwStep(dx<0?1:-1)}
-    else if(V.s<=1.01&&!V.tilt)vwApply()}
+    else if(V.s<=1.01&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.3){vwStep(dx<0?1:-1)}
+    else if(V.s<=1.01)vwApply()}
   if(V.s<1.02&&P.size===0&&G&&G.n>1)vwFit();gStart()}
 stage.addEventListener('pointerup',pEnd);stage.addEventListener('pointercancel',pEnd);
 stage.addEventListener('wheel',e=>{e.preventDefault();zoomAt(toLocal(e,stage.getBoundingClientRect()),V.s*Math.exp(-e.deltaY*.002))},{passive:false});
@@ -640,32 +643,116 @@ function vwStep(d){if(!V.list.length)return;V.i=(V.i+d+V.list.length)%V.list.len
 addEventListener('resize',()=>{if(overlay==='vw')vwFit()});
 $('#vwClose').onclick=closeOverlay;
 $('#vwFav').onclick=async()=>{const s=V.list[V.i];s.fav=!s.fav;s.updatedAt=Date.now();await putS(s);$('#vwFav').classList.toggle('on',s.fav)};
+/* Save image = the scan as stored, always. Save edited = the Enhance version (full size, JPEG), shown only while an edit is on. */
 $('#vwSave').onclick=async()=>{const s=V.list[V.i];if(!s)return;const back=V.side==='back';toast('Preparing…',0);
   const b=await srcBlob(back?s.back:s.scan);if(!b)return toast('Could not prepare this image (offline?)',4000);
   const f=new File([b],fname(s,back),{type:'image/jpeg'});await dlFiles([f])};
+$('#vwSaveE').onclick=async()=>{const s=V.list[V.i];if(!s||eNeutral())return;const back=V.side==='back';toast('Preparing…',0);
+  try{const c=document.createElement('canvas');eProcess(await loadImg(vwSrc()),2400,eParams(),c);
+    const b=await new Promise((res,rej)=>c.toBlob(x=>x?res(x):rej(new Error('empty')),'image/jpeg',.92));
+    await dlFiles([new File([b],fname(s,back).replace(/\.jpg$/,'-enhanced.jpg'),{type:'image/jpeg'})])}
+  catch(x){toast(eTaint(x)?ETAINT:'Could not prepare this image',6000)}};
 $('#vwEdit').onclick=()=>openDet(V.list[V.i]);
-/* image tools (back side, replace, zoom, rotate, enhance, tilt, reset, save) stay folded until Edit is tapped */
+/* image tools (back side, replace, enhance, save) stay folded until Edit is tapped */
 $('#vwTools').onclick=()=>{const on=$('#vw').classList.toggle('tools');$('#vwTools').classList.toggle('on',on);$('#vwTools').setAttribute('aria-expanded',on);setTimeout(vwFit,0)};
 $('#vwAddBack').onclick=()=>pickScan(V.list[V.i],'back',()=>{V.side='back';vwLoad()});
 $('#vwReplace').onclick=()=>pickScan(V.list[V.i],V.side,()=>vwLoad());
 $('#vwFlip').onclick=()=>{V.side=V.side==='back'?'front':'back';vwLoad()};
-$('#vwZoom').onclick=()=>{const c={x:stage.clientWidth/2,y:stage.clientHeight/2};zoomAt(c,V.s<2.5?3:V.s<5.5?6:1)};
-$('#vwRotB').onclick=()=>{V.rot=(V.rot+90)%360;vwFit()};
-$('#vwFit').onclick=()=>{V.rot=0;setEnh(100,100,100,false);vwFit()};
-/* enhance: makes holo patterns / swirls easier to see */
-function setEnh(b,c,s,g){$('#eB').value=b;$('#eC').value=c;$('#eS').value=s;V.gray=!!g;applyEnh()}
-function applyEnh(){vImg.style.filter=`brightness(${$('#eB').value/100}) contrast(${$('#eC').value/100}) saturate(${$('#eS').value/100})${V.gray?' grayscale(1)':''}`;
-  $('#vwEnhB').classList.toggle('on',vImg.style.filter!=='brightness(1) contrast(1) saturate(1)')}
-['#eB','#eC','#eS'].forEach(s=>$(s).oninput=applyEnh);
-$('#eHolo').onclick=()=>setEnh(108,170,190,false);$('#eGray').onclick=()=>setEnh(110,190,100,true);$('#eReset').onclick=()=>setEnh(100,100,100,false);
-$('#vwEnhB').onclick=()=>{$('#vwEnh').classList.toggle('off');setTimeout(vwFit,0)};
-/* tilt: move the phone (or drag) and light sweeps across the slab like holding it */
-let gyro=false,g0=null;
-function onOri(e){if(e.beta==null)return;gyro=true;if(!g0)g0={b:e.beta,g:e.gamma};V.ax=Math.max(-18,Math.min(18,(e.beta-g0.b)*.7));V.ay=Math.max(-18,Math.min(18,(e.gamma-g0.g)*.7));vwApply()}
-function tiltOff(){V.tilt=false;V.ax=V.ay=0;g0=null;gyro=false;removeEventListener('deviceorientation',onOri);vGl.style.display='none';$('#vwTiltB').classList.remove('on');vwApply()}
-$('#vwTiltB').onclick=async()=>{if(V.tilt)return tiltOff();if(V.s>1.01)vwFit();V.tilt=true;vGl.style.display='block';$('#vwTiltB').classList.add('on');
-  try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
-  addEventListener('deviceorientation',onOri);vwApply();toast('Tilt your phone (or drag) to sweep the light',2500)};
+
+/* ---------- Enhance: Looks, Adjust, Effects ----------
+   Never changes the stored scan: the edit is shown in the viewer and baked only into "Save image".
+   It stays on while you swipe to other slabs (same look on each), and is not remembered after a reload. */
+const EADJ=[['br','Brightness'],['ct','Contrast'],['hl','Highlights'],['sh','Shadows'],['sat','Saturation'],['vib','Vibrance'],['warm','Warmth'],['tint','Tint'],['sharp','Sharpen',0]];
+const EFX=[['shine','Shine',0],['prism','Prism',0],['lpos','Light position'],['glow','Glow',0],['vig','Vignette',0],['grain','Grain',0],['fade','Fade',0]];
+const ELOOKS=[['none','Original',{}],['auto','Auto',{auto:100,vib:20,sharp:25}],['vivid','Vivid',{ct:20,sat:25,vib:35,sharp:15}],['holo','Holo pop',{br:5,ct:45,sat:65,vib:20,hl:-15,sharp:20}],
+  ['crisp','Crisp',{ct:15,hl:-20,sh:15,sharp:60}],['bright','Bright',{br:20,hl:-15,sh:25,vib:15,warm:-5}],['warm','Warm',{warm:35,vib:10,ct:5}],['cool','Cool',{warm:-30,tint:-5,ct:8}],
+  ['drama','Drama',{ct:35,hl:-35,sh:-20,sat:10,sharp:20,vig:45}],['vintage','Vintage',{sat:-30,warm:25,fade:45,grain:25,vig:30}],['noir','Noir',{sat:-100,ct:45,sharp:40}],['surface','Surface',{surf:100}]];
+const EKEYS=[...EADJ,...EFX].map(x=>x[0]),ETAINT='This scan is an online PSA link that blocks editing. Re-add it with Replace to enhance it.';
+const E={look:'none',t:100,adj:{},tab:'looks',tool:'br',thumbs:null};
+const eTaint=x=>x&&(x.name==='SecurityError'||/tainted|cross-origin/i.test(x.message||''));
+function eParams(look=E.look,t=E.t,adj=E.adj){const L=(ELOOKS.find(x=>x[0]===look)||ELOOKS[0])[2],p={};
+  for(const k of[...EKEYS,'auto','surf']){const d=[...EADJ,...EFX].find(x=>x[0]===k),lo=d&&d[2]===0||k==='auto'||k==='surf'?0:-100;p[k]=Math.max(lo,Math.min(100,(adj[k]||0)+(L[k]||0)*t/100))}return p}
+const eNeutral=()=>E.look==='none'&&!EKEYS.some(k=>E.adj[k]);
+const sstep=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+function boxBlur(src,W,H,r){const t=new Float32Array(W*H),o=new Float32Array(W*H),k=1/(2*r+1),N=Math.max(W,H),ad=new Int32Array(N),sb=new Int32Array(N),ini=new Int32Array(2*r+1);
+  const prep=n=>{for(let i=0;i<n;i++){ad[i]=Math.min(n-1,i+r+1);sb[i]=Math.max(0,i-r)}for(let i=-r;i<=r;i++)ini[i+r]=Math.min(n-1,Math.max(0,i))};
+  prep(W);for(let y=0;y<H;y++){const row=y*W;let s=0;for(let i=0;i<=2*r;i++)s+=src[row+ini[i]];for(let x=0;x<W;x++){t[row+x]=s*k;s+=src[row+ad[x]]-src[row+sb[x]]}}
+  prep(H);for(let x=0;x<W;x++){let s=0;for(let i=0;i<=2*r;i++)s+=t[ini[i]*W+x];for(let y=0;y<H;y++){o[y*W+x]=s*k;s+=t[ad[y]*W+x]-t[sb[y]*W+x]}}
+  return o}
+/* tone curve shared by the three channels: auto levels, brightness, contrast, highlights, shadows, fade */
+function eLut(p,lo,hi){const T=new Uint8ClampedArray(256),b=p.br/100,c=p.ct/100,h=p.hl/100,s=p.sh/100,f=p.fade/100,a=p.auto/100,kc=Math.tan((c*.8+1)*Math.PI/4);
+  for(let i=0;i<256;i++){let v=i/255;
+    if(a)v+=(Math.max(0,Math.min(1,(v-lo)/Math.max(.05,hi-lo)))-v)*a;
+    if(b)v=b>0?1-Math.pow(1-v,1+1.5*b):Math.pow(v,1-1.5*b);
+    if(c)v=Math.max(0,Math.min(1,(v-.5)*kc+.5));
+    if(h)v+=h*.28*sstep(.45,1,v);
+    if(s)v+=s*.28*(1-sstep(0,.55,v));
+    if(f)v=.1*f+v*(1-.2*f);
+    T[i]=Math.round(v*255)}
+  return T}
+/* renders img into canvas `out` (longest side <= max) with parameters p; throws SecurityError on a cross-origin image */
+function eProcess(img,max,p,out){const iw=img.naturalWidth||img.width,ih=img.naturalHeight||img.height,sc=Math.min(1,max/Math.max(iw,ih)),W=Math.max(1,Math.round(iw*sc)),H=Math.max(1,Math.round(ih*sc));
+  out.width=W;out.height=H;const x=out.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,W,H);
+  if(!EKEYS.some(k=>p[k])&&!p.auto&&!p.surf){x.getImageData(0,0,1,1);return out}
+  const id=x.getImageData(0,0,W,H),d=id.data,n=W*H,L=new Float32Array(n),M=Math.max(W,H);
+  for(let i=0,j=0;i<n;i++,j+=4)L[i]=.299*d[j]+.587*d[j+1]+.114*d[j+2];
+  let lo=0,hi=1;if(p.auto){const hs=new Uint32Array(256);for(let i=0;i<n;i++)hs[L[i]|0]++;let a=0,c=0;while(lo===0&&a<256){c+=hs[a];if(c>n*.005)lo=a/255||1e-6;a++}c=0;a=255;while(hi===1&&a>=0){c+=hs[a];if(c>n*.005)hi=a/255;a--}lo=lo<.001?0:lo}
+  const T=eLut(p,lo,hi),sa=p.sharp/100*1.6,bS=sa?boxBlur(L,W,H,Math.max(1,Math.round(M/800))):null,
+    su=p.surf/100,bU=su?boxBlur(L,W,H,Math.max(2,Math.round(M/120))):null,
+    ga=p.glow/100,bG=ga?(()=>{const g=new Float32Array(n);for(let i=0;i<n;i++)g[i]=Math.max(0,L[i]-140)*1.9;const r=Math.max(2,Math.round(M/45));return boxBlur(boxBlur(g,W,H,r),W,H,r)})():null,
+    wa=p.warm/100,ti=p.tint/100,sf=1+p.sat/100,vb=p.vib/100,sh=p.shine/100*.8,pr=p.prism/100*.55,pos=.5+p.lpos/100*.55,vg=p.vig/100*.75,gr=p.grain/100*70;
+  let sd=1234567;const rnd=()=>(sd=(Math.imul(sd,1103515245)+12345)&0x7fffffff)/0x7fffffff;
+  for(let y=0,i=0;y<H;y++)for(let xx=0;xx<W;xx++,i++){const j=i*4;let r=d[j],g=d[j+1],b=d[j+2];
+    if(bS){const dl=(L[i]-bS[i])*sa;r+=dl;g+=dl;b+=dl}
+    if(bU){const v=128+(L[i]-bU[i])*6;r+=(v-r)*su;g+=(v-g)*su;b+=(v-b)*su}
+    r=T[r<0?0:r>255?255:r|0];g=T[g<0?0:g>255?255:g|0];b=T[b<0?0:b>255?255:b|0];
+    if(wa||ti){r+=wa*28+ti*10;g-=ti*22;b+=ti*10-wa*28}
+    if(sf!==1||vb){const l=.299*r+.587*g+.114*b;let k=sf;if(vb){const mx=Math.max(r,g,b),mn=Math.min(r,g,b);k*=1+vb*(1-Math.min(1,(mx-mn)/255))*1.2}r=l+(r-l)*k;g=l+(g-l)*k;b=l+(b-l)*k}
+    if(bG){const v=Math.min(255,bG[i]*ga);r=255-(255-r)*(255-v)/255;g=255-(255-g)*(255-v*.96)/255;b=255-(255-b)*(255-v*.85)/255}
+    if(sh||pr){const u=xx/W*.6+y/H*.4-pos;
+      if(sh){const e=Math.exp(-u*u/.006)*sh;r+=(255-r)*e;g+=(255-g)*e*.97;b+=(255-b)*e*.88}
+      if(pr){const e=Math.exp(-u*u/.05)*pr,h=(xx+y*.7)/M*2.2+u*3;r+=(255-r)*e*(.5+.5*Math.cos(6.283*h));g+=(255-g)*e*(.5+.5*Math.cos(6.283*(h-.333)));b+=(255-b)*e*(.5+.5*Math.cos(6.283*(h-.667)))}}
+    if(vg){const dx=xx/W-.5,dy=y/H-.5,m=1-vg*sstep(.3,.75,Math.sqrt(dx*dx+dy*dy));r*=m;g*=m;b*=m}
+    if(gr){const z=(rnd()-.5)*gr;r+=z;g+=z;b+=z}
+    d[j]=r;d[j+1]=g;d[j+2]=b}
+  x.putImageData(id,0,0);return out}
+/* preview: a fast pass while a slider moves, a sharper one when it stops; only the latest request runs */
+let eBusy=false,eNext=0,eBefore=false;
+function eShow(fast){$('#vwSaveE').hidden=eNeutral();if(eNeutral()||eBefore){vCan.hidden=true;vImg.style.visibility='';$('#vwEnhB').classList.toggle('on',!eNeutral());return}
+  $('#vwEnhB').classList.add('on');eNext=fast?520:1300;if(!eBusy)requestAnimationFrame(eRun)}
+async function eRun(){const max=eNext;if(!max)return;eNext=0;eBusy=true;const src=vwSrc();
+  try{const im=await loadImg(src);if(src===vwSrc()&&!eNeutral()&&!eBefore){eProcess(im,max,eParams(),vCan);vCan.hidden=false;vImg.style.visibility='hidden'}}
+  catch(x){vCan.hidden=true;vImg.style.visibility='';if(eTaint(x)){toast(ETAINT,6000);E.look='none';E.adj={};eDraw()}}
+  finally{eBusy=false;if(eNext)requestAnimationFrame(eRun)}}
+function eThumbs(){const src=vwSrc();if(E.thumbs&&E.thumbs.src===src)return;const t=E.thumbs={src,c:{}};
+  loadImg(src).then(im=>{if(E.thumbs!==t)return;const base=document.createElement('canvas');eProcess(im,150,eParams('none',100,{}),base);
+    for(const [k] of ELOOKS){try{t.c[k]=eProcess(base,150,eParams(k,100,{}),document.createElement('canvas'))}catch(x){}}eDraw()}).catch(()=>{})}
+function eDraw(){const tab=E.tab,list=tab==='adjust'?EADJ:EFX;
+  document.querySelectorAll('#eTabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  $('#eLooks').hidden=tab!=='looks';$('#eToolRow').hidden=tab==='looks';
+  if(tab==='looks'){eThumbs();const th=E.thumbs&&E.thumbs.c;
+    $('#eLooks').replaceChildren(...ELOOKS.map(([k,l])=>{const b=document.createElement('button');b.type='button';b.dataset.look=k;b.className=k===E.look?'on':'';
+      const c=th&&th[k];if(c){const cc=document.createElement('canvas');cc.width=c.width;cc.height=c.height;cc.getContext('2d').drawImage(c,0,0);b.append(cc)}else b.append(document.createElement('i'));
+      b.append(l);return b}))}
+  else{if(!list.some(x=>x[0]===E.tool))E.tool=list[0][0];
+    $('#eToolRow').innerHTML=list.map(([k,l])=>`<button type="button" data-tool="${k}" class="${k===E.tool?'on':''}${E.adj[k]?' set':''}">${l}</button>`).join('')}
+  const sl=$('#eVal'),row=$('#eSlider');
+  if(tab==='looks'){row.hidden=E.look==='none';$('#eLbl').textContent='Intensity';sl.min=0;sl.max=100;sl.value=E.t;$('#eNum').textContent=E.t}
+  else{const d=list.find(x=>x[0]===E.tool),v=E.adj[E.tool]||0;row.hidden=false;$('#eLbl').textContent=d[1];sl.min=d[2]===0?0:-100;sl.max=100;sl.value=v;$('#eNum').textContent=v>0&&d[2]!==0?'+'+v:v}
+  $('#eReset').disabled=eNeutral()}
+$('#vwEnhB').onclick=()=>{const off=$('#vwEnh').classList.toggle('off');if(!off)eDraw();setTimeout(vwFit,0)};
+$('#eTabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;E.tab=b.dataset.tab;eDraw()};
+$('#eLooks').onclick=e=>{const b=e.target.closest('[data-look]');if(!b)return;if(E.look!==b.dataset.look){E.look=b.dataset.look;E.t=100}eDraw();eShow()};
+$('#eToolRow').onclick=e=>{const b=e.target.closest('[data-tool]');if(!b)return;E.tool=b.dataset.tool;eDraw()};
+$('#eVal').oninput=e=>{const v=+e.target.value;if(E.tab==='looks')E.t=v;else E.adj[E.tool]=v;$('#eNum').textContent=E.tab!=='looks'&&v>0&&$('#eVal').min<0?'+'+v:v;
+  if(E.tab!=='looks')$(`#eToolRow [data-tool="${E.tool}"]`).classList.toggle('set',!!v);$('#eReset').disabled=eNeutral();eShow(true)};
+$('#eVal').onchange=()=>eShow();
+$('#eNum').onclick=()=>{if(E.tab==='looks')E.t=100;else E.adj[E.tool]=0;eDraw();eShow()};
+$('#eReset').onclick=()=>{E.look='none';E.t=100;E.adj={};eDraw();eShow()};
+/* hold Before to compare with the original */
+const eHold=on=>{eBefore=on;$('#eBefore').classList.toggle('on',on);eShow()};
+$('#eBefore').onpointerdown=e=>{e.preventDefault();eHold(true)};for(const ev of['pointerup','pointerleave','pointercancel'])$('#eBefore').addEventListener(ev,()=>{if(eBefore)eHold(false)});
+$('#eBefore').oncontextmenu=e=>e.preventDefault();
 
 /* ---------- collage (Instagram story / post / square) ---------- */
 /* Auto = even, centered rows for any count; the styled layouts adapt to the number of slabs too. Up to MAXLY slabs. */
