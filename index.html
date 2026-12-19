@@ -30,7 +30,6 @@ button.dan{border-color:var(--red);color:var(--red)}
 .ci{padding:7px 8px}
 .cert{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;font-weight:600}
 .sub{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.q .cert{color:var(--acc)}
 .empty{grid-column:1/-1;padding:40px 16px;text-align:center;color:var(--mut)}
 .fab{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%);z-index:6}
 .fab button{padding:13px}.fab .pri{flex:1;font-size:16px}.fab .main{flex:1;font-size:17px;font-weight:700;background:#f2f3f5;color:#111;border-color:#f2f3f5}
@@ -45,9 +44,6 @@ dialog::backdrop{background:#000b}
 .db label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
 .big{background:#0b0d10;border-radius:8px;display:flex;justify-content:center;min-height:120px;align-items:center;color:var(--mut)}
 .big img{max-width:100%;max-height:52vh;cursor:zoom-in;display:block}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button{font-family:ui-monospace,Menlo,monospace;padding:6px 10px}
-.chips button.in{border-color:var(--grn);color:var(--grn)}
 .btns{display:flex;gap:8px;flex-wrap:wrap}.btns button{flex:1}
 .full{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column}
 .full[hidden]{display:none}
@@ -112,7 +108,6 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <button data-tab="all" class="on"><span>Slabs</span><b id="nAll">0</b></button>
     <button data-tab="scanned"><span>Scanned</span><b id="nScan">0</b></button>
     <button data-tab="missing"><span>No scan</span><b id="nMiss">0</b></button>
-    <button data-tab="queue"><span>To match</span><b id="nQ">0</b></button>
   </div>
   <input type="search" id="q" placeholder="Search cert #, card, grade…">
   <div class="cats" id="sts"></div>
@@ -120,7 +115,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
   <div class="cats" id="tagRow"></div>
 </header>
 <main id="list"></main>
-<div class="fab" id="fabMain"><button id="certBtn" class="main">+ Cert</button><button id="scanBtn" hidden></button></div>
+<div class="fab" id="fabMain"><button id="certBtn" class="main">+ Cert</button></div>
 <div class="fab" id="fabSel" style="display:none"><span id="selCount">0</span><button class="pri" id="tagSelBtn">Category</button><button id="statSelBtn">Status</button><button id="tagzSelBtn">Tags</button><button id="storySel">Collage</button><button id="saveSel">Save images</button><button id="delSel" class="dan">Delete</button><button id="selAll">All</button><button id="selDone">Done</button></div>
 <dialog id="bulkTg">
   <div class="dh"><h2 id="btTitle">Tags</h2><button type="button" data-close>✕</button></div>
@@ -144,7 +139,6 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
   <div class="db"><p class="sub" style="white-space:normal;margin:0">Tap a category to apply it to all selected slabs.</p>
     <div class="tagbox" id="bTags"></div></div>
 </dialog>
-<input type="file" id="scanIn" accept="image/*" multiple hidden>
 <input type="file" id="oneIn" accept="image/*" hidden>
 <input type="file" id="fileIn" hidden>
 
@@ -171,18 +165,6 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <div class="btns"><button class="dan" id="dDel">Delete slab</button><button class="pri" id="dSave">Save</button></div>
   </div>
 </dialog>
-
-<dialog id="mat">
-  <div class="dh"><h2>Match this scan</h2><button type="button" data-close>✕</button></div>
-  <div class="db">
-    <div class="big" id="mImg"></div>
-    <div id="mNote" class="sub" style="white-space:normal"></div>
-    <div class="chips" id="mChips"></div>
-    <label>Cert #<input id="mCert" inputmode="numeric" autocomplete="off" list="noScanList"></label>
-    <div class="btns"><button class="dan" id="mDel">Discard scan</button><button class="pri" id="mOk">Assign</button></div>
-  </div>
-</dialog>
-<datalist id="noScanList"></datalist>
 
 <div id="vw" class="full" hidden>
   <div id="vwStage"><div id="vwRot"><img id="vwImg" alt="" draggable="false"><div id="vwGlare"></div></div>
@@ -236,7 +218,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.0.1</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -250,7 +232,7 @@ const certOf=v=>String(v??'').replace(/\D/g,'');
 const okCert=c=>c.length>=6&&c.length<=12;
 const STATUSES=['Collection','For sale','For trade'],DEF_TAGS=['swirl'];let stF=null,tagF=null,dupF=false,favF=false,dupMode='exact';
 function tagList(){const o=[...DEF_TAGS];for(const s of slabs)for(const t of s.tags||[])if(!o.includes(t))o.push(t);return o}
-let slabs=[],queue=[],db=null,mode='',tab='all',cur=null,curQ=null,scanTarget=null,catF=null,dCat='',selMode=false;const sel=new Set();
+let slabs=[],db=null,mode='',tab='all',cur=null,scanTarget=null,catF=null,dCat='',selMode=false;const sel=new Set();
 const DEF_CATS=['Vintage','Prize','Stamped','Black Star','Set Cosmos'],extraCats=[];
 function catList(){const o=[...DEF_CATS];for(const c of [...extraCats,...slabs.map(s=>s.cat)])if(c&&!o.some(x=>x.toLowerCase()===c.toLowerCase()))o.push(c);return o}
 const normCat=v=>{v=String(v||'').trim();if(!v)return '';const m=catList().find(x=>x.toLowerCase()===v.toLowerCase()||x.replace(/\s/g,'').toLowerCase()===v.replace(/\s/g,'').toLowerCase());return m||v};
@@ -258,6 +240,7 @@ function newCat(){const v=(prompt('New category name')||'').trim();if(!v)return 
 
 /* ---------- storage ---------- */
 function idbOpen(){return new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('no idb'));const r=indexedDB.open('slabvault2',1);
+  /* 'queue' (old "To match" scans) is no longer used since v3 but stays in the schema: removing a store needs a version bump */
   r.onupgradeneeded=()=>{r.result.createObjectStore('slabs',{keyPath:'id'});r.result.createObjectStore('queue',{keyPath:'id'})};
   r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 const all=st=>new Promise((res,rej)=>{const q=db.transaction(st).objectStore(st).getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
@@ -265,7 +248,7 @@ function write(st,puts=[],dels=[],clear=false){
   if(mode!=='idb')return Promise.resolve();
   return new Promise((res,rej)=>{const t=db.transaction(st,'readwrite'),s=t.objectStore(st);if(clear)s.clear();puts.forEach(o=>s.put(o));dels.forEach(id=>s.delete(id));
     t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}).catch(e=>toast('Could not save: '+(e.message||e),6000))}
-const putS=(...a)=>write('slabs',a),putQ=(...a)=>write('queue',a);
+const putS=(...a)=>write('slabs',a);
 
 /* ---------- utils ---------- */
 function toast(m,ms=2800){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);if(ms)t._h=setTimeout(()=>t.style.display='none',ms)}
@@ -290,21 +273,15 @@ function trimBox(img){
 function prep(img){const box=trimBox(img),c=toCanvas(img,2400,box);return{url:c.toDataURL('image/jpeg',.88),thumb:toCanvas(c,420).toDataURL('image/jpeg',.8)}}
 function setScan(s,p,side){if(side==='back'){s.back=p.url;return}s.scan=p.url;s.thumb=p.thumb;s.scanHash=hash(p.url)}
 
-const autoNew=()=>{try{return localStorage.getItem('slabvault_autonew')!=='0'}catch(e){return true}};
 const tcase=v=>v.toLowerCase().replace(/(^|[\s\-(/])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/'S\b/g,"'s").replace(/\bEx\b/g,'ex');
 
 /* ---------- render ---------- */
 function render(){
   const sc=slabs.filter(s=>s.scan).length;
-  $('#nAll').textContent=slabs.length;$('#nScan').textContent=sc;$('#nMiss').textContent=slabs.length-sc;$('#nQ').textContent=queue.length;
+  $('#nAll').textContent=slabs.length;$('#nScan').textContent=sc;$('#nMiss').textContent=slabs.length-sc;
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  $('#noScanList').innerHTML=slabs.filter(s=>!s.scan).map(s=>`<option value="${esc(s.cert)}">${esc(s.name)}</option>`).join('');
   const q=$('#q').value.trim().toLowerCase(),L=$('#list');
-  $('#cats').style.display=$('#sts').style.display=$('#tagRow').style.display=tab==='queue'?'none':'';
-  if(tab==='queue'){
-    const a=queue.filter(x=>!q||x.cands.join(' ').includes(q));
-    L.innerHTML=a.length?a.map(x=>`<div class="c q" data-q="${x.id}"><div class="th"><img loading="lazy" src="${x.thumb||x.img}" alt=""></div><div class="ci"><div class="cert">${x.cands.length?esc(x.cands.join(', ')):'No # read'}</div><div class="sub">${esc(x.note||'Tap to match')}</div></div></div>`).join('')
-      :`<div class="empty">Nothing to match.</div>`;return}
+  $('#cats').style.display=$('#sts').style.display=$('#tagRow').style.display='';
   let a=slabs.filter(s=>tab==='all'||(tab==='scanned'?s.scan:!s.scan));
   const stOf=s=>s.status||'Collection',sc2=t=>a.filter(s=>stOf(s)===t).length,dg=dupGroups();
   $('#sts').innerHTML=`<button data-st="" class="${stF===null&&!dupF?'on':''}">All<i>${a.length}</i></button>`+STATUSES.map(t=>`<button data-st="${t}" class="${stF===t?'on':''}">${t}<i>${sc2(t)}</i></button>`).join('')
@@ -322,7 +299,7 @@ function render(){
   a.sort((x,y)=>x.cert.localeCompare(y.cert,undefined,{numeric:true}));
   render.visible=a;L._dg=null;$('#cats').style.display='';
   L.innerHTML=a.length?a.map(s=>cardHTML(s)).join('')
-    :`<div class="empty">${slabs.length?'Nothing here.':'No slabs yet.<br><br>☰ → Sync from spreadsheet to load your certs, then “Add scans” to attach your PSA screenshots.'}</div>`;
+    :`<div class="empty">${slabs.length?'Nothing here.':'No slabs yet.<br><br>Tap + Cert to add one, or ☰ → Update from CSV to load your list.'}</div>`;
 }
 function cardHTML(s,badge){const gr=s.grader||(s.cert.length===10?'CGC':'PSA');
   return `<div class="c${sel.has(s.id)?' sel':''}" data-id="${s.id}"><span class="ck">${sel.has(s.id)?'✓':''}</span>${badge||''}${!badge&&s.isNew?'<span class="stb keep" style="left:6px;right:auto;top:auto;bottom:6px">NEW</span>':''}${!badge&&s.status&&s.status!=='Collection'?`<span class="stb${s.status==='For trade'?' trade':''}">${s.status.toUpperCase()}</span>`:''}<div class="th">${s.scan?`<img loading="lazy" src="${s.thumb||s.scan}" alt="">`:`<button class="addscan" data-add="${s.id}">+ Add scan</button>`}<button class="fav${s.fav?' on':''}" data-fav="${s.id}" aria-label="${s.fav?'Remove from':'Add to'} favourites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></button></div>
@@ -364,7 +341,7 @@ $('#sts').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.datas
 $('#tagRow').onclick=e=>{const b=e.target.closest('button');if(!b)return;tagF=tagF===b.dataset.tag?null:b.dataset.tag;render()};
 $('#cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.cat==='__none'?'':b.dataset.cat;catF=(b.dataset.cat===''||catF===v)?null:v;render()};
 /* selection mode for bulk category */
-function setSel(on){selMode=on;if(!on)sel.clear();document.body.classList.toggle('selmode',on);$('#fabMain').style.display=on?'none':'';$('#fabSel').style.display=on?'':'none';if(on&&tab==='queue')tab='all';updSel();render()}
+function setSel(on){selMode=on;if(!on)sel.clear();document.body.classList.toggle('selmode',on);$('#fabMain').style.display=on?'none':'';$('#fabSel').style.display=on?'':'none';updSel();render()}
 const updSel=()=>$('#selCount').textContent=`${sel.size} selected`;
 $('#selBtn').onclick=()=>setSel(!selMode);$('#selDone').onclick=()=>setSel(false);
 $('#selAll').onclick=()=>{const v=render.visible||[];if(v.every(s=>sel.has(s.id)))v.forEach(s=>sel.delete(s.id));else v.forEach(s=>sel.add(s.id));updSel();render()};
@@ -376,7 +353,7 @@ $('#list').onclick=e=>{const c=e.target.closest('.c');if(!c)return;
   const fv=e.target.closest('.fav');if(fv&&!selMode){const s=slabs.find(x=>x.id===fv.dataset.fav);s.fav=!s.fav;s.updatedAt=Date.now();putS(s);render();return}
   const ad=e.target.closest('.addscan');if(ad&&!selMode){pickScan(slabs.find(s=>s.id===ad.dataset.add),'front');return}
   if(selMode&&c.dataset.id){sel.has(c.dataset.id)?sel.delete(c.dataset.id):sel.add(c.dataset.id);updSel();render();return}
-  if(c.dataset.q)openMatch(queue.find(x=>x.id===c.dataset.q));else{const s=slabs.find(s=>s.id===c.dataset.id);s.scan?openViewer(s):openDet(s)}};
+  const s=slabs.find(s=>s.id===c.dataset.id);s.scan?openViewer(s):openDet(s)};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 
 /* ---------- slab detail ---------- */
@@ -431,49 +408,6 @@ $('#oneIn').onchange=async e=>{const f=e.target.files[0],t=scanTarget;if(!f||!t)
     setScan(t.s,pp,t.side);if(t.side!=='back'){t.s.src='photo';t.s.online=false}t.s.updatedAt=Date.now();await putS(t.s);render();
     if($('#det').open&&cur===t.s)drawDImg(t.s);if(t.after)t.after();toast(t.side==='back'?'Back scan saved':'Scan saved')}
   catch(x){toast('Could not read image')}};
-
-/* ---------- bulk add scans ---------- */
-$('#scanBtn').onclick=()=>{$('#scanIn').value='';$('#scanIn').click()};
-$('#scanIn').onchange=async e=>{
-  const files=[...e.target.files];if(!files.length)return;
-  let matched=0,toQ=0,dup=0,i=0,created=0;
-  for(const f of files){i++;
-    toast(`Importing ${i}/${files.length}…`,0);
-    let img;try{img=await loadBitmap(f)}catch(x){continue}
-    const pp=prep(img),url=pp.url,h=hash(url);
-    if(slabs.some(s=>s.scanHash===h)||queue.some(q=>q.hash===h)){dup++;continue}
-    /* cert # comes from the file name only */
-    const cands=[...new Set(f.name.match(/\d{7,10}/g)||[])];
-    const hits=cands.map(byCert).filter(Boolean),free=hits.filter(s=>!s.scan);
-    if(hits.length===1&&free.length===1){const s=free[0];setScan(s,pp);s.updatedAt=Date.now();await putS(s);matched++}
-    else if(!hits.length&&autoNew()&&cands.length){
-      const c=cands[0],s=blank(c);Object.assign(s,{grader:c.length===10?'CGC':'PSA',isNew:true});
-      setScan(s,pp);s.src='photo';slabs.push(s);await putS(s);created++}
-    else{const note=hits.length&&!free.length?`#${hits[0].cert} already has a scan`:hits.length>1?'Several of your certs found':cands.length?'Not in your list — new slab?':'';
-      const x={id:uid(),img:url,thumb:pp.thumb,hash:h,cands,note,createdAt:Date.now()};queue.push(x);await putQ(x);toQ++}
-    render();
-  }
-  toast(`${matched} matched${created?` · ${created} new slab(s) created — check their details (NEW badge)`:''} · ${toQ} to match by hand${dup?` · ${dup} already imported`:''}`,8000);
-  if(toQ){tab='queue';render()}
-};
-
-/* ---------- manual match ---------- */
-function openMatch(x){
-  curQ=x;$('#mImg').innerHTML=`<img src="${x.img}" alt="">`;$('#mNote').textContent=x.note||(x.cands.length?'':'No cert # in the file name. Zoom in on the scan and type it.');
-  $('#mChips').innerHTML=x.cands.map(c=>{const s=byCert(c);return `<button type="button" data-c="${c}" class="${s?'in':''}">${c}${s?(s.scan?' (has scan)':' ✓'):' new'}</button>`}).join('');
-  $('#mCert').value=x.cands.find(c=>byCert(c)&&!byCert(c).scan)||x.cands[0]||'';$('#mat').showModal();
-}
-$('#mChips').onclick=e=>{const c=e.target.dataset.c;if(c)$('#mCert').value=c};
-$('#mOk').onclick=async()=>{
-  const c=certOf($('#mCert').value);if(!okCert(c))return toast('Enter a valid cert #');
-  let s=byCert(c);
-  if(!s){if(!confirm(`#${c} is not in your list. Add it as a new slab?`))return;s=blank(c);Object.assign(s,{grader:c.length===10?'CGC':'PSA',isNew:true});slabs.push(s)}
-  else if(s.scan&&!confirm(`#${c} already has a scan. Replace it?`))return;
-  s.scan=curQ.img;s.thumb=curQ.thumb||null;s.scanHash=curQ.hash;s.updatedAt=Date.now();
-  queue=queue.filter(q=>q!==curQ);await putS(s);await write('queue',[],[curQ.id]);$('#mat').close();render();toast('Matched to #'+c);
-  const nx=queue[0];if(nx&&tab==='queue')setTimeout(()=>openMatch(nx),250);
-};
-$('#mDel').onclick=async()=>{queue=queue.filter(q=>q!==curQ);await write('queue',[],[curQ.id]);$('#mat').close();render()};
 
 /* ---------- files ---------- */
 const today=()=>new Date().toISOString().slice(0,10);
@@ -532,19 +466,19 @@ $('#csvIn').onclick=async e=>{if(e)addOnly=false;
 };
 $('#csvOut').onclick=()=>{const q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
   deliver(`Slab Vault ${today()}.csv`,'﻿'+[['NAME','#','SET','CERT','CATEGORY','STATUS','FAVOURITE','TAGS','GRADER','GRADE','YEAR','PSA SET','POP','POP HIGHER','POP DATE','HAS SCAN','IMG_FRONT','IMG_BACK'].map(q).join(',')].concat([...slabs].sort((a,b)=>a.cert.localeCompare(b.cert,undefined,{numeric:true})).map(s=>[s.name,s.num||'',s.set||'',s.cert,s.cat||'',s.status||'Collection',s.fav?'yes':'',(s.tags||[]).join('; '),s.grader||(s.cert.length===10?'CGC':'PSA'),s.grade,s.year||'',s.psaSet||'',s.pop??'',s.popHigher??'',s.popDate||'',s.scan?'yes':'no',s.psaFront||'',s.psaBack||''].map(q).join(','))).join('\r\n'),'text/csv')};
-$('#bkBtn').onclick=()=>deliver(`slab-vault-backup-${today()}.json`,JSON.stringify({app:'slabvault',version:2,exported:new Date().toISOString(),slabs,queue}),'application/json');
+$('#bkBtn').onclick=()=>deliver(`slab-vault-backup-${today()}.json`,JSON.stringify({app:'slabvault',version:2,exported:new Date().toISOString(),slabs}),'application/json');
 $('#rsBtn').onclick=async()=>{
   const f=await pick('.json,application/json');if(!f)return;let d;
   try{d=JSON.parse(await readText(f))}catch(e){return toast('Not a valid backup')}
   if(!d||!Array.isArray(d.slabs))return toast('Not a Slab Vault backup');
   if(!confirm(`Replace everything on this device with the backup (${d.slabs.length} slabs)?`))return;
-  slabs=d.slabs.map(s=>Object.assign(blank(s.cert),s,{scan:s.scan||(s.imgs&&s.imgs[0])||null}));queue=d.queue||[];
-  await write('slabs',slabs,[],true);await write('queue',queue,[],true);$('#menu').close();render();toast('Restored '+slabs.length+' slabs');
+  slabs=d.slabs.map(s=>Object.assign(blank(s.cert),s,{scan:s.scan||(s.imgs&&s.imgs[0])||null}));/* any d.queue in older backups is ignored */
+  await write('slabs',slabs,[],true);await write('queue',[],[],true);$('#menu').close();render();toast('Restored '+slabs.length+' slabs');
 };
 $('#menuBtn').onclick=()=>{$('#menu').showModal()};
 $('#csvHelpBtn').onclick=()=>{const p=$('#csvHelp'),open=p.hidden;p.hidden=!open;$('#csvHelpBtn').setAttribute('aria-expanded',open)};
 $('#wipe').onclick=async()=>{if(!confirm('Delete ALL slabs and scans on this device?')||!confirm('Really delete everything?'))return;
-  slabs=[];queue=[];await write('slabs',[],[],true);await write('queue',[],[],true);$('#menu').close();render()};
+  slabs=[];await write('slabs',[],[],true);await write('queue',[],[],true);$('#menu').close();render()};
 
 /* ---------- overlays + Android back button ---------- */
 let overlay=null;
@@ -910,9 +844,9 @@ $('#dDlPsa').onclick=async()=>{if(!cur||!cur.psaFront)return;toast('Downloading 
 
 /* ---------- init ---------- */
 (async()=>{
-  try{db=await idbOpen();slabs=await all('slabs');queue=await all('queue');mode='idb'}catch(e){mode='mem'}
+  try{db=await idbOpen();slabs=await all('slabs');mode='idb'}catch(e){mode='mem'}
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-  try{localStorage.removeItem('relay')}catch(e){} /* relay setting removed in v2 */
+  try{localStorage.removeItem('relay');localStorage.removeItem('slabvault_autonew')}catch(e){} /* settings of removed features (relay, bulk photo import) */
   $('#storeInfo').textContent=mode==='idb'?'Your data stays on this device. Only downloading PSA scans contacts outside image servers.':'Storage unavailable in this browser.';
   if(mode!=='idb'){$('#warn').textContent='This browser can’t save data from this file. Use ☰ → Save backup before closing.';$('#warn').style.display='block'}
   (async()=>{for(const s of slabs){if(s.scan&&!s.thumb&&s.scan.startsWith('data:')){try{const im=await loadImg(s.scan);s.thumb=toCanvas(im,420).toDataURL('image/jpeg',.8);await putS(s)}catch(e){}}}render()})();
