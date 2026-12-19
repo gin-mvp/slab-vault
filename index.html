@@ -266,7 +266,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.9.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.10.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -763,7 +763,7 @@ const SCENES=[['flat','Plain'],['grad','Gradient'],['spot','Spotlight'],['studio
 const FX=[['pop','Pop badge'],['shadow','Shadow'],['refl','Reflection'],['glow','Glow'],['frame','Frame'],['labels','Names']];
 const BGS=['#0f1115','#000000','#ffffff','#f1e9da','#e0b84a','#7a1f2b','#1d3557','#1e4d2b','#3b1f5c','#f4b6c2'];
 const FMT={story:[1080,1920,'Story 9:16'],post:[1080,1350,'Post 4:5'],square:[1080,1080,'Square 1:1']};
-const LY={tpl:'auto',fmt:'story',slots:[],bg:'#0f1115',scene:'spot',fx:{shadow:true},seed:1,slot:0,deco:null},lyC=$('#lyCanvas'),imgCache=new Map(),AR=.6;
+const LY={tpl:'auto',fmt:'story',slots:[],bg:'#0f1115',scene:'spot',fx:{shadow:true},seed:1,slot:0,deco:null,free:{},zTop:0},lyC=$('#lyCanvas'),imgCache=new Map(),AR=.6;
 function loadOne(src,cors){return new Promise((res,rej)=>{const im=new Image();if(cors)im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=rej;im.src=src})}
 function loadImg(src){if(!imgCache.has(src))imgCache.set(src,/^https?:/.test(src)?loadOne(src,true).catch(()=>loadOne(viaProxy(src),true)).catch(()=>loadOne(src,false)):loadOne(src,false));return imgCache.get(src)}
 const rnd=seed=>{let a=seed*9301+49297;return()=>{a=(a*16807)%2147483647;return(a&0xffff)/65536}};
@@ -773,7 +773,7 @@ const lum=hex=>{const n=parseInt(hex.slice(1),16);return(.299*(n>>16)+.587*(n>>8
 const fontOf=(w,px)=>`${w} ${px}px Inter,system-ui,'Segoe UI',Roboto,sans-serif`;
 function fitText(ctx,t,maxW,px,w){let fs=px;ctx.font=fontOf(w,fs);while(ctx.measureText(t).width>maxW&&fs>14){fs-=2;ctx.font=fontOf(w,fs)}return fs}
 
-function openStory(list){const l=(list||[]).filter(s=>s.scan);LY.slots=l.slice(0,MAXLY);LY.tpl='auto';LY.slot=0;$('#lyStyleP').hidden=true;$('#lyMain').hidden=false;
+function openStory(list){const l=(list||[]).filter(s=>s.scan);LY.slots=l.slice(0,MAXLY);LY.tpl='auto';LY.slot=0;LY.free={};LY.zTop=0;$('#lyStyleP').hidden=true;$('#lyMain').hidden=false;
   try{const st=JSON.parse(localStorage.getItem('slabvault_story')||'{}');for(const k of['bg','fmt','scene'])if(st[k])LY[k]=st[k];if(st.fx)LY.fx=st.fx}catch(e){}
   if(!FMT[LY.fmt])LY.fmt='story';if(!SCENES.some(x=>x[0]===LY.scene))LY.scene='spot';
   openOverlay('ly');lyCtl();lyDraw();
@@ -798,8 +798,10 @@ function lyRects(){const [W,H]=lyDims(),P=56,g=Math.round(W*.026),t=LY.tpl,x=P,y
     const st=n>1?Math.min(15,70/(n-1)):0,A=(n-1)*st/2*Math.PI/180,fw=2.1*Math.sin(A)+AR*Math.cos(A)+Math.sin(A)*.5,hh=Math.min(h*.6,w*.95/fw),Rr=hh*1.05,py=cy-Rr*(1-Math.cos(A))/2+Rr,mid=(n-1)/2,
       rank=[...Array(n).keys()].sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid)||a-b);
     for(let i=0;i<n;i++){const a=(i-mid)*st,r=a*Math.PI/180;box(cx+Rr*Math.sin(r),py-Rr*Math.cos(r),hh,{rot:a,z:100-Math.abs(i-mid)*2,slot:rank.indexOf(i)})}}
-  else if(t==='pile'){const counts=autoRows(n,w,h,g),nr=counts.length,mx=Math.max(...counts),hh=Math.min(h*.72,w*.72/AR,h/nr*.92,w/mx/AR*.92);
-    counts.forEach((c,j)=>{for(let i=0;i<c;i++)box(x+(i+.5)*w/c+(rand()-.5)*w*.08/mx,y+(j+.5)*h/nr+(rand()-.5)*h*.05/nr,hh,{rot:(rand()-.5)*26})})}
+  else if(t==='pile'){/* freestyle: a slab the user dragged sits at its saved spot (fractions of the canvas, so formats keep it) and on top */
+    const counts=autoRows(n,w,h,g),nr=counts.length,mx=Math.max(...counts),hh=Math.min(h*.72,w*.72/AR,h/nr*.92,w/mx/AR*.92);let k=0;
+    counts.forEach((c,j)=>{for(let i=0;i<c;i++,k++){let px=x+(i+.5)*w/c+(rand()-.5)*w*.08/mx,py=y+(j+.5)*h/nr+(rand()-.5)*h*.05/nr;const rot=(rand()-.5)*26,s=LY.slots[k],f=s&&LY.free[s.id];
+      if(f){px=f.x*W;py=f.y*H}box(px,py,hh,{rot,z:f?1000+f.z:k})}})}
   else if(t==='cascade'){const hh=Math.min(h*.46,w*.6/AR);if(n===1)box(cx,cy,hh);else{const sx=(w-hh*AR)/(n-1),sy=(h-hh)/(n-1);for(let i=0;i<n;i++)box(x+hh*AR/2+i*sx,y+hh/2+i*sy,hh,{rot:-4+i*8/(n-1)})}}
   else rows(autoRows(n,w,h,g),y,h);
   return R}
@@ -853,7 +855,7 @@ function lyCtl(){const n=LY.slots.length;if(n>1&&LYSINGLE.includes(LY.tpl))LY.tp
   $('#lyTpl').innerHTML=TPL.filter(([k])=>n<2||!LYSINGLE.includes(k)).map(([k,l])=>`<button data-t="${k}" class="chip${k===LY.tpl?' on':''}">${l}</button>`).join('');
   $('#lyShuf').disabled=n<2;
   $('#lyN').textContent=`${n} / ${MAXLY}`;
-  $('#lyHint').textContent=!n?'Tap + Add slabs to start.':oneSpot()?'Tap the slab to change it.':'Tap a slab to change it. Drag it onto another to swap them.';
+  $('#lyHint').textContent=!n?'Tap + Add slabs to start.':oneSpot()?'Tap the slab to change it.':LY.tpl==='pile'?'Drag slabs anywhere. Tap one to change it.':'Tap a slab to change it. Drag it onto another to swap them.';
   if(!$('#lyStyleP').hidden)drawStyle()}
 function drawStyle(){const c=(a,k,on,l)=>`<button type="button" data-${a}="${k}" class="${on?'on':''}">${l}</button>`;
   $('#lyStyleB').innerHTML=
@@ -865,7 +867,7 @@ function drawStyle(){const c=(a,k,on,l)=>`<button type="button" data-${a}="${k}"
 function saveLy(){try{localStorage.setItem('slabvault_story',JSON.stringify({bg:LY.bg,fmt:LY.fmt,scene:LY.scene,fx:LY.fx}))}catch(e){}}
 $('#lyTpl').onclick=e=>{const b=e.target.closest('button');if(!b)return;LY.tpl=b.dataset.t;lyCtl();lyDraw()};
 /* Shuffle: new random order of the slabs (and new scatter for Pile) */
-$('#lyShuf').onclick=()=>{const a=LY.slots;if(a.length<2)return;const o=a.slice();do{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}while(a.every((s,i)=>s===o[i]));LY.seed++;lyDraw()};
+$('#lyShuf').onclick=()=>{const a=LY.slots;if(a.length<2)return;const o=a.slice();do{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}while(a.every((s,i)=>s===o[i]));LY.seed++;LY.free={};lyDraw()};
 $('#lyStyle').onclick=()=>{$('#lyMain').hidden=true;$('#lyStyleP').hidden=false;drawStyle()};
 $('#lyStyleDone').onclick=()=>{$('#lyStyleP').hidden=true;$('#lyMain').hidden=false;lyCtl()};
 $('#lyStyleB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -881,12 +883,17 @@ function lyTarget(q){const t=$('#lyTgt');if(!q){t.hidden=true;return}const r=lyC
 function lyDragEnd(){lyDrag=null;$('#lyGhost').hidden=true;lyTarget(null)}
 lyC.onpointerdown=e=>{const q=lyHit(e);if(!q)return;lyDrag={q,x:e.clientX,y:e.clientY,on:false};try{lyC.setPointerCapture(e.pointerId)}catch(x){}};
 lyC.onpointermove=e=>{const d=lyDrag;if(!d)return;const s=LY.slots[d.q.slot],gh=$('#lyGhost');
-  if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<12||!s||oneSpot())return;d.on=true;gh.src=s.thumb||s.scan;gh.hidden=false}
+  if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<12||!s||oneSpot())return;d.on=true;
+    if(LY.tpl==='pile'){d.free=true;d.k=lyC.width/lyC.getBoundingClientRect().width;d.cx=d.q.x+d.q.w/2;d.cy=d.q.y+d.q.h/2;d.z=++LY.zTop}else{gh.src=s.thumb||s.scan;gh.hidden=false}}
+  if(d.free){const [W,H]=lyDims(),cx=Math.max(0,Math.min(W,d.cx+(e.clientX-d.x)*d.k)),cy=Math.max(0,Math.min(H,d.cy+(e.clientY-d.y)*d.k));LY.free[s.id]={x:cx/W,y:cy/H,z:d.z};lyFrame();return}
   gh.style.transform=`translate(${e.clientX}px,${e.clientY}px)`;const t=lyHit(e);lyTarget(t&&t.slot!==d.q.slot&&t.slot<LY.slots.length?t:null)};
 lyC.onpointerup=e=>{const d=lyDrag;lyDragEnd();if(!d)return;
   if(!d.on){LY.slot=d.q.slot;if(LY.slots[LY.slot]){$('#pkQ').value='';drawPick();$('#pick').showModal()}else openAdd();return}
+  if(d.free)return lyDraw();
   const t=lyHit(e),a=LY.slots;if(t&&t.slot!==d.q.slot&&t.slot<a.length){[a[d.q.slot],a[t.slot]]=[a[t.slot],a[d.q.slot]];lyDraw()}};
 lyC.onpointercancel=lyDragEnd;
+/* redraw at most once a frame while a Pile slab follows the finger */
+let lyRaf=0;const lyFrame=()=>{if(!lyRaf)lyRaf=requestAnimationFrame(()=>{lyRaf=0;lyDraw()})};
 
 /* change one slab: picking a slab already in the collage swaps the two */
 function drawPick(){const q=$('#pkQ').value.trim().toLowerCase(),a=slabs.filter(s=>s.scan&&(!q||[s.cert,s.name,s.set,s.cat,s.status].join(' ').toLowerCase().includes(q)));
