@@ -13,10 +13,15 @@
 body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 header{background:var(--bg);border-bottom:1px solid var(--line);padding:8px 12px}
 h1{font-size:17px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
-.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-.tabs button{flex:none;display:flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:999px}
-.tabs button.on{border-color:var(--acc);background:#241f10}
-.tabs b{font-size:14px}.tabs span{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+.bar{display:flex;gap:8px;margin-top:6px}.bar button{flex:1;padding:7px 10px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar #filtBtn{flex:none}
+#filtN:not(:empty){margin-left:6px;background:var(--acc);color:#111;border-radius:999px;padding:0 7px;font-size:12px}
+#actRow{align-items:center}#actRow .cnt{margin-left:auto;flex:none;font-size:12px;color:var(--mut);padding-left:6px}
+dialog.sheet{margin:auto auto 0;width:100%;max-width:560px;border-radius:14px 14px 0 0;max-height:85vh;border-bottom:0}
+.sortlist{display:flex;flex-direction:column;gap:6px}.sortlist button{display:flex;justify-content:space-between;text-align:left}.sortlist button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+#filtBody h3{font-size:12px;color:var(--mut);margin:4px 0 0;text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+.tagbox button i{font-style:normal;opacity:.65;margin-left:4px}.tagbox button.dim{opacity:.4}
+.anyall{margin-left:auto;display:flex;gap:4px}.anyall button{padding:2px 8px;font-size:11px;border-radius:999px;text-transform:none;letter-spacing:0}.anyall button.on{border-color:var(--acc);color:var(--acc)}
 #q{width:100%;margin-top:6px;padding:7px 10px}
 input,select,textarea,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
 button{cursor:pointer}button.pri{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
@@ -33,6 +38,8 @@ button.dan{border-color:var(--red);color:var(--red)}
 .empty{grid-column:1/-1;padding:40px 16px;text-align:center;color:var(--mut)}
 .fab{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%);z-index:6}
 .fab button{padding:13px}.fab .pri{flex:1;font-size:16px}.fab .main{flex:1;font-size:17px;font-weight:700;background:#f2f3f5;color:#111;border-color:#f2f3f5}
+#fabMain{left:auto;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));padding:0;background:none}
+#fabMain .main{flex:none;height:52px;padding:0 22px;border-radius:26px;font-size:17px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px #000a}
 .pastebox{min-height:64px;border:1px dashed #4a5161;border-radius:10px;padding:10px 12px;color:var(--mut);font-size:14px;overflow:hidden;max-height:120px}
 .pastebox.ok{border-style:solid;border-color:var(--grn);color:var(--grn)}
 #crop canvas{width:100%;touch-action:none;display:block;background:#000;border-radius:8px}
@@ -105,18 +112,20 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
 <div class="warn" id="warn"></div>
 <header>
   <h1><span style="display:flex;align-items:center;gap:8px">Slab Vault<button type="button" id="aboutBtn" class="qbtn" aria-label="Where is my data?">?</button></span><span><button id="selBtn">Select</button> <button id="menuBtn" aria-label="Menu">☰</button></span></h1>
-  <div class="tabs">
-    <button data-tab="all" class="on"><span>Slabs</span><b id="nAll">0</b></button>
-    <button data-tab="scanned"><span>PSA scans</span><b id="nScan">0</b></button>
-    <button data-tab="missing"><span>No scan or screenshot</span><b id="nMiss">0</b></button>
-  </div>
   <input type="search" id="q" placeholder="Search cert #, card, grade…">
-  <div class="cats" id="sts"></div>
-  <div class="cats" id="cats"></div>
-  <div class="cats" id="tagRow"></div>
+  <div class="bar"><button type="button" id="sortBtn">↕ <span id="sortLbl"></span></button><button type="button" id="filtBtn">⚙ Filter<b id="filtN"></b></button></div>
+  <div class="cats" id="actRow"></div>
 </header>
 <main id="list"></main>
-<div class="fab" id="fabMain"><button id="certBtn" class="main">+ Cert</button></div>
+<div class="fab" id="fabMain"><button id="certBtn" class="main" aria-label="Add a slab">+ Cert</button></div>
+<dialog id="sortDlg" class="sheet">
+  <div class="dh"><h2>Sort</h2><button type="button" data-close>✕</button></div>
+  <div class="db"><p class="sub" style="white-space:normal;margin:0">Tap the active option again to reverse it.</p><div class="sortlist" id="sortList"></div></div>
+</dialog>
+<dialog id="filtDlg" class="sheet">
+  <div class="dh"><h2>Filter <span class="sub" id="filtCount"></span></h2><span style="display:flex;gap:6px"><button type="button" id="filtClear">Clear all</button><button type="button" data-close>✕</button></span></div>
+  <div class="db" id="filtBody"></div>
+</dialog>
 <div class="fab" id="fabSel" style="display:none"><span id="selCount">0</span><button class="pri" id="tagSelBtn">Category</button><button id="statSelBtn">Status</button><button id="tagzSelBtn">Tags</button><button id="storySel">Collage</button><button id="saveSel">Save images</button><button id="delSel" class="dan">Delete</button><button id="selAll">All</button><button id="selDone">Done</button></div>
 <dialog id="bulkTg">
   <div class="dh"><h2 id="btTitle">Tags</h2><button type="button" data-close>✕</button></div>
@@ -235,7 +244,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.4.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.5.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -247,9 +256,13 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const certOf=v=>String(v??'').replace(/\D/g,'');
 const okCert=c=>c.length>=6&&c.length<=12;
-const STATUSES=['Collection','For sale'],DEF_TAGS=['swirl'];let stF=null,tagF=null,dupF=false,favF=false,dupMode='exact';
+const STATUSES=['Collection','For sale'],DEF_TAGS=['swirl'];let dupF=false,dupMode='exact';
+/* browse state: never saved, every visit starts with "Recently added" and no filters */
+const SORTS=[['added','Recently added','↓ newest','↑ oldest'],['graded','Recently graded','↓ newest','↑ oldest'],['name','Name','A→Z','Z→A'],['set','Set','A→Z','Z→A']];
+let sortK='added',sortRev=false;
+const F={scan:new Set(),status:new Set(),cat:new Set(),tags:new Set(),tagAll:false,fav:false};
 function tagList(){const o=[...DEF_TAGS];for(const s of slabs)for(const t of s.tags||[])if(!o.includes(t))o.push(t);return o}
-let slabs=[],db=null,mode='',tab='all',cur=null,scanTarget=null,catF=null,dCat='',selMode=false;const sel=new Set();
+let slabs=[],db=null,mode='',cur=null,scanTarget=null,dCat='',selMode=false;const sel=new Set();
 const DEF_CATS=['Vintage','Prize','Stamped','Black Star','Set Cosmos'],extraCats=[];
 function catList(){const o=[...DEF_CATS];for(const c of [...extraCats,...slabs.map(s=>s.cat)])if(c&&!o.some(x=>x.toLowerCase()===c.toLowerCase()))o.push(c);return o}
 const normCat=v=>{v=String(v||'').trim();if(!v)return '';const m=catList().find(x=>x.toLowerCase()===v.toLowerCase()||x.replace(/\s/g,'').toLowerCase()===v.replace(/\s/g,'').toLowerCase());return m||v};
@@ -295,31 +308,55 @@ const tcase=v=>v.toLowerCase().replace(/(^|[\s\-(/])([a-z])/g,(m,a,b)=>a+b.toUpp
 /* ---------- render ---------- */
 /* official PSA scan = downloaded ('psa') or link-only ('psa-link'); own photos/screenshots have src 'photo' or none (old bulk import) */
 const isPsaScan=s=>!!s.scan&&(s.src==='psa'||s.src==='psa-link');
+/* ---------- browse: filter (OR inside a group, AND across groups) + sort ---------- */
+const stOf=s=>s.status||'Collection';
+const FG={ /* group -> slab matches value v */
+  scan:(s,v)=>v==='psa'?isPsaScan(s):!isPsaScan(s),
+  status:(s,v)=>stOf(s)===v,
+  cat:(s,v)=>(s.cat||'')===v};
+function passes(s,skip){
+  for(const g in FG)if(g!==skip&&F[g].size&&![...F[g]].some(v=>FG[g](s,v)))return false;
+  if(skip!=='tags'&&F.tags.size){const t=s.tags||[],m=[...F.tags].map(x=>t.includes(x));if(F.tagAll?!m.every(Boolean):!m.some(Boolean))return false}
+  if(skip!=='fav'&&F.fav&&!s.fav)return false;
+  return true}
+const searched=()=>{const q=$('#q').value.trim().toLowerCase();return q?slabs.filter(s=>[s.cert,s.name,s.grade,s.cat,s.set,s.num,s.status,s.grader,(s.tags||[]).map(t=>'#'+t).join(' ')].join(' ').toLowerCase().includes(q)):slabs};
+const nFilters=()=>F.scan.size+F.status.size+F.cat.size+F.tags.size+(F.fav?1:0);
+function sortSlabs(a){const r=sortRev?-1:1,byCert=(x,y)=>Number(x.cert)-Number(y.cert);
+  const txt=(k)=>(x,y)=>{const p=(x[k]||'').trim(),q=(y[k]||'').trim();if(!p!==!q)return p?-1:1;return r*p.localeCompare(q,undefined,{sensitivity:'base',numeric:true})||byCert(x,y)};
+  const cmp=sortK==='graded'?(x,y)=>-r*byCert(x,y):sortK==='name'?txt('name'):sortK==='set'?txt('set'):(x,y)=>-r*((x.createdAt||0)-(y.createdAt||0))||byCert(x,y);
+  return a.sort(cmp)}
+const SCANV=[['psa','PSA scans'],['none','No scan or screenshot']],FLBL={scan:v=>(SCANV.find(x=>x[0]===v)||[,v])[1],status:v=>v,cat:v=>v||'No category',tags:v=>'#'+v};
+function drawBar(n){const sk=SORTS.find(x=>x[0]===sortK);$('#sortLbl').textContent=`${sk[1]} ${(sortRev?sk[3]:sk[2]).split(' ')[0]}`;/* short form on the button: "↓", "↑", "A→Z", "Z→A" */
+  const nf=nFilters();$('#filtN').textContent=nf||'';
+  const chips=[];for(const g of['scan','status','cat','tags'])for(const v of F[g])chips.push(`<button data-g="${g}" data-v="${esc(v)}">${esc(FLBL[g](v))} ✕</button>`);
+  if(F.tags.size>1)chips.push(`<button data-anyall="1">${F.tagAll?'all tags':'any tag'} ⇄</button>`);
+  if(F.fav)chips.push(`<button data-g="fav">♥ Favourites ✕</button>`);
+  if(dupF)chips.push(`<button data-g="dup">Duplicates ✕</button>`);
+  const show=chips.length||$('#q').value.trim();
+  $('#actRow').innerHTML=show?chips.join('')+(n!=null?`<span class="cnt">${n} / ${slabs.length}</span>`:''):''}
 function render(){
-  const sc=slabs.filter(isPsaScan).length;
-  $('#nAll').textContent=slabs.length;$('#nScan').textContent=sc;$('#nMiss').textContent=slabs.length-sc;
-  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  const q=$('#q').value.trim().toLowerCase(),L=$('#list');
-  $('#cats').style.display=$('#sts').style.display=$('#tagRow').style.display='';
-  let a=slabs.filter(s=>tab==='all'||(tab==='scanned'?isPsaScan(s):!isPsaScan(s)));
-  const stOf=s=>s.status||'Collection',sc2=t=>a.filter(s=>stOf(s)===t).length,dg=dupGroups();
-  $('#sts').innerHTML=`<button data-st="" class="${stF===null&&!dupF?'on':''}">All<i>${a.length}</i></button>`+STATUSES.map(t=>`<button data-st="${t}" class="${stF===t?'on':''}">${t}<i>${sc2(t)}</i></button>`).join('')
-    +`<button data-dup="1" class="${dupF?'on':''}">Dupes<i>${dg.length}</i></button>`+`<button data-favf="1" class="${favF?'on':''}">Favourites<i>${a.filter(s=>s.fav).length}</i></button>`;
-  if(dupF)return renderDupes(dg,q,L);
-  if(stF!==null)a=a.filter(s=>stOf(s)===stF);
-  if(favF)a=a.filter(s=>s.fav);
-  const cnt=c=>a.filter(s=>(s.cat||'')===c).length,none=cnt('');
-  $('#cats').innerHTML=`<button data-cat="" class="${catF===null?'on':''}">All<i>${a.length}</i></button>`+catList().map(c=>`<button data-cat="${esc(c)}" class="${catF===c?'on':''}">${esc(c)}<i>${cnt(c)}</i></button>`).join('')+(none?`<button data-cat="__none" class="${catF===''?'on':''}">No category<i>${none}</i></button>`:'');
-  if(catF!==null)a=a.filter(s=>(s.cat||'')===catF);
-  const tl=tagList(),tc=t=>a.filter(s=>(s.tags||[]).includes(t)).length;
-  $('#tagRow').innerHTML=tl.map(t=>`<button data-tag="${esc(t)}" class="${tagF===t?'on':''}">#${esc(t)}<i>${tc(t)}</i></button>`).join('');
-  if(tagF!==null)a=a.filter(s=>(s.tags||[]).includes(tagF));
-  if(q)a=a.filter(s=>[s.cert,s.name,s.grade,s.cat,s.set,s.num,s.status,s.grader,(s.tags||[]).map(t=>'#'+t).join(' ')].join(' ').toLowerCase().includes(q));
-  a.sort((x,y)=>x.cert.localeCompare(y.cert,undefined,{numeric:true}));
-  render.visible=a;L._dg=null;$('#cats').style.display='';
+  const L=$('#list'),q=$('#q').value.trim().toLowerCase();
+  if(dupF){drawBar(null);return renderDupes(dupGroups(),q,L)}
+  const a=sortSlabs(searched().filter(s=>passes(s)));
+  drawBar(a.length);if($('#filtDlg').open)drawFilt();
+  render.visible=a;L._dg=null;
   L.innerHTML=a.length?a.map(s=>cardHTML(s)).join('')
-    :`<div class="empty">${slabs.length?'Nothing here.':'No slabs yet.<br><br>Tap + Cert to add one, or ☰ → Update from CSV to load your list.'}</div>`;
+    :`<div class="empty">${slabs.length?'Nothing matches. <button type="button" data-clearall="1">Clear filters</button>':'No slabs yet.<br><br>Tap + Cert to add one, or ☰ → Update from CSV to load your list.'}</div>`;
 }
+function drawSort(){$('#sortList').innerHTML=SORTS.map(([k,l,d1,d2])=>`<button type="button" data-k="${k}" class="${k===sortK?'on':''}"><span>${l}</span><span>${k===sortK?(sortRev?d2:d1):''}</span></button>`).join('')}
+function drawFilt(){const base=searched(),cnt=(g,v)=>base.filter(s=>passes(s,g)&&(g==='tags'?(s.tags||[]).includes(v):g==='fav'?s.fav:FG[g](s,v))).length;
+  const chip=(g,v,label)=>{const on=g==='fav'?F.fav:F[g].has(v),n=cnt(g,v);return`<button type="button" data-g="${g}" data-v="${esc(v)}" class="${on?'on':''}${!on&&!n?' dim':''}">${esc(label)}<i>${n}</i></button>`};
+  const cats=catList();if(slabs.some(s=>!s.cat))cats.push('');
+  $('#filtCount').textContent=`· ${base.filter(s=>passes(s)).length} / ${slabs.length}`;
+  $('#filtBody').innerHTML=
+    `<h3>Scan</h3><div class="tagbox">${SCANV.map(([v,l])=>chip('scan',v,l)).join('')}</div>`
+   +`<h3>Status</h3><div class="tagbox">${STATUSES.map(v=>chip('status',v,v)).join('')}</div>`
+   +`<h3>Category</h3><div class="tagbox">${cats.map(v=>chip('cat',v,v||'No category')).join('')}</div>`
+   +`<h3>Tags<span class="anyall"><button type="button" data-tagall="0" class="${F.tagAll?'':'on'}">any</button><button type="button" data-tagall="1" class="${F.tagAll?'on':''}">all</button></span></h3><div class="tagbox">${tagList().map(v=>chip('tags',v,'#'+v)).join('')}</div>`
+   +`<h3>Favourites</h3><div class="tagbox">${chip('fav','1','♥ Favourites only')}</div>`
+   +`<button type="button" id="dupOpen">Show duplicates (${dupGroups().length} group(s))</button>`}
+function toggleF(g,v){if(g==='fav')F.fav=!F.fav;else if(g==='dup')dupF=false;else F[g].has(v)?F[g].delete(v):F[g].add(v)}
+function clearF(){for(const g of['scan','status','cat','tags'])F[g].clear();F.fav=false;F.tagAll=false;dupF=false}
 function cardHTML(s,badge){const gr=s.grader||(s.cert.length===10?'CGC':'PSA');
   return `<div class="c${sel.has(s.id)?' sel':''}" data-id="${s.id}"><span class="ck">${sel.has(s.id)?'✓':''}</span>${badge||''}${!badge&&s.isNew?'<span class="stb keep" style="left:6px;right:auto;top:auto;bottom:6px">NEW</span>':''}${!badge&&s.status&&s.status!=='Collection'?`<span class="stb">${s.status.toUpperCase()}</span>`:''}<div class="th">${s.scan?`<img loading="lazy" src="${s.thumb||s.scan}" alt="">`:`<button class="addscan" data-add="${s.id}">+ Add scan</button>`}<button class="fav${s.fav?' on':''}" data-fav="${s.id}" aria-label="${s.fav?'Remove from':'Add to'} favourites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></button></div>
     <div class="ci"><div class="cert">#${esc(s.cert)}</div><div class="sub">${esc([s.name&&(s.name+(s.num?' #'+s.num:'')),s.grade&&(gr+' '+s.grade),s.pop!=null&&('Pop '+s.pop+(s.popHigher===0?' top':''))].filter(Boolean).join(' · '))||'&nbsp;'}</div>${s.set?`<div class="sub">${esc(s.set)}</div>`:''}${s.cat?`<span class="tg">${esc(s.cat)}</span>`:''}${(s.tags||[]).map(t=>`<span class="tg tt">#${esc(t)}</span>`).join('')}</div></div>`}
@@ -339,7 +376,7 @@ function dupGroups(){const card=new Map();for(const s of slabs){if(!s.name)conti
     const cl=[];for(const s of v){const c=cl.find(c=>c.some(x=>same(x,s)));c?c.push(s):cl.push([s])}
     cl.filter(c=>c.length>1).forEach((c,n)=>out.push([k+'|'+n,c]))}
   return out.map(([k,v])=>[k,v.sort((a,b)=>gscore(b)-gscore(a)||a.cert.localeCompare(b.cert,undefined,{numeric:true}))]).sort((a,b)=>b[1].length-a[1].length||a[1][0].name.localeCompare(b[1][0].name))}
-function renderDupes(dg,q,L){$('#cats').style.display='none';$('#tagRow').style.display='none';
+function renderDupes(dg,q,L){
   if(q)dg=dg.filter(([k,v])=>v.some(s=>[s.cert,s.name,s.set].join(' ').toLowerCase().includes(q)));
   const extras=dg.reduce((n,[k,v])=>n+v.length-1,0);render.visible=dg.flatMap(([k,v])=>v);
   L.innerHTML=`<div class="dgh top"><div><b>${dg.length} duplicate group(s) · ${extras} extra slab(s)</b><div class="sub" style="white-space:normal">Best grade first = KEEP. Others = EXTRA, candidates to sell.</div></div>
@@ -354,11 +391,19 @@ $('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.dm){e.stopPropagation();dupMode=b.dataset.dm;render()}
   else if(b.dataset.markall){e.stopPropagation();if(confirm('Mark every EXTRA slab as For sale?'))markExtras($('#list')._dg)}
   else if(b.dataset.mark){e.stopPropagation();markExtras($('#list')._dg.filter(([k])=>k===b.dataset.mark))}},true);
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
 $('#q').oninput=render;
-$('#sts').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.favf){favF=!favF;dupF=false;render();return}if(b.dataset.dup){favF=false;dupF=!dupF;if(dupF){stF=null}render();return}dupF=false;const v=b.dataset.st;if(!v)favF=false;stF=(!v||stF===v)?null:v;render()};
-$('#tagRow').onclick=e=>{const b=e.target.closest('button');if(!b)return;tagF=tagF===b.dataset.tag?null:b.dataset.tag;render()};
-$('#cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.cat==='__none'?'':b.dataset.cat;catF=(b.dataset.cat===''||catF===v)?null:v;render()};
+$('#sortBtn').onclick=()=>{drawSort();$('#sortDlg').showModal()};
+$('#sortList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k===sortK)sortRev=!sortRev;else{sortK=b.dataset.k;sortRev=false}drawSort();render()};
+$('#filtBtn').onclick=()=>{drawFilt();$('#filtDlg').showModal()};
+$('#filtBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='dupOpen'){dupF=true;$('#filtDlg').close();render();return}
+  if(b.dataset.tagall!=null)F.tagAll=b.dataset.tagall==='1';else toggleF(b.dataset.g,b.dataset.v);
+  dupF=false;render();drawFilt()};
+$('#filtClear').onclick=()=>{clearF();render();drawFilt()};
+$('#actRow').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.anyall)F.tagAll=!F.tagAll;else toggleF(b.dataset.g,b.dataset.v);render()};
+$('#list').addEventListener('click',e=>{if(e.target.dataset.clearall){clearF();$('#q').value='';render()}});
+/* tap outside a bottom sheet closes it */
+for(const d of[$('#sortDlg'),$('#filtDlg')])d.addEventListener('click',e=>{if(e.target===d)d.close()});
 /* selection mode for bulk category */
 function setSel(on){selMode=on;if(!on)sel.clear();document.body.classList.toggle('selmode',on);$('#fabMain').style.display=on?'none':'';$('#fabSel').style.display=on?'':'none';updSel();render()}
 const updSel=()=>$('#selCount').textContent=`${sel.size} selected`;
