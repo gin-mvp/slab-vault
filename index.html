@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0f1115">
 <title>Slab Vault</title>
 <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAADGUlEQVR4Xu3bMY4TWRRA0d8jAjJEQD4JapGSMBELYYEsZCJIJkUtklnGhCPUUosECfW1Xf/Z5+R2uZ5vva5Sy3evXr9Z8Fx/PPeF8IOASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREMmL9OqLe3j4fvFjHuD+/u0BR32Wuyk/bb6RdH42IqMZf8JusJ61Zpz1gIBus55H+5/77gHtP8Fz23wCuwfE5rYOaPOL72J2nsOwx/gn/37862Lf38X8+feXix3rVLbeQL9ylfWsNfK85gV0rfU8Gnd28wJiKwIiERDJ1KewJx++fUsDOIOv796d4V03ZQORCIhEQCQCIhl/E31Td6wbsoFIxm+gyzzG23O/YgORCIhEQCQCIhl/E+329lg2EImASAREMi+giT9d+H3jzm5eQGvNm/JvGlfPWmOfwibO+iqN3EDsQ0AkAiIREImASMb/L+zRf/98SmM4yMv3nw868slcwwYaWs/c7n82PqC59YzenU/GB8SxBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgkvEBvXz/OQ3gaNM///iA1hr8HUyvZ6314ugr8DSu4JsY6ho2EAfaOqD7+7cHjmYfO89h64DY3+4B7XzxXcbmE9g9oLV2n+BZbV7PWhMCutmG9q9nrXX36vWbs15Dp/Xw8P20b7inEek8GhYQuxlwD8TOBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQyf9U6EwjU045VAAAAABJRU5ErkJggg==">
@@ -10,15 +10,17 @@
 <style>
 :root{--bg:#0f1115;--card:#181b22;--line:#2a2f3a;--tx:#e8eaf0;--mut:#8b93a5;--acc:#e0b84a;--red:#e06a5a;--grn:#5ac48a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{touch-action:manipulation}html:has(dialog[open]){overflow:hidden}
-body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+html{touch-action:manipulation}
+body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+/* only the list scrolls: the page never moves, so the browser bar never slides and the header and + Cert stay put */
+#warn,header{flex:none}
 header{background:var(--bg);border-bottom:1px solid var(--line);padding:8px 12px}
 h1{font-size:17px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
 .bar{display:flex;gap:8px;margin-top:6px}.bar button{flex:1;padding:7px 10px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar #filtBtn{flex:none}
 #filtN:not(:empty){margin-left:6px;background:var(--acc);color:#111;border-radius:999px;padding:0 7px;font-size:12px}
 #actRow{align-items:center}#actRow .cnt{margin-left:auto;flex:none;font-size:12px;color:var(--mut);padding-left:6px}
-dialog.sheet{margin:auto auto 0;width:100%;max-width:560px;border-radius:14px 14px 0 0;max-height:85vh;border-bottom:0}
+dialog.sheet{margin:auto auto 0;width:100%;max-width:560px;border-radius:14px 14px 0 0;max-height:85vh;max-height:85dvh;border-bottom:0}
 .sortlist{display:flex;flex-direction:column;gap:6px}.sortlist button{display:flex;justify-content:space-between;text-align:left}.sortlist button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
 #filtBody h3{font-size:12px;color:var(--mut);margin:4px 0 0;text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
 .tagbox button i{font-style:normal;opacity:.65;margin-left:4px}.tagbox button.dim{opacity:.4}
@@ -27,7 +29,7 @@ dialog.sheet{margin:auto auto 0;width:100%;max-width:560px;border-radius:14px 14
 input,select,textarea,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
 button{cursor:pointer}button.pri{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
 button.dan{border-color:var(--red);color:var(--red)}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:12px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));grid-auto-rows:max-content;align-content:start;gap:10px;padding:12px 12px calc(90px + env(safe-area-inset-bottom));flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .c{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer}
 .th{aspect-ratio:3/4;background:#0b0d10;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px}
 .th img{width:100%;height:100%;object-fit:contain}
@@ -44,7 +46,7 @@ button.dan{border-color:var(--red);color:var(--red)}
 .pastebox{min-height:64px;border:1px dashed #4a5161;border-radius:10px;padding:10px 12px;color:var(--mut);font-size:14px;overflow:hidden;max-height:120px}
 .pastebox.ok{border-style:solid;border-color:var(--grn);color:var(--grn)}
 #crop canvas{width:100%;touch-action:none;display:block;background:#000;border-radius:8px}
-dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:0;width:min(520px,96vw);max-height:94vh;overflow:auto;overscroll-behavior:contain}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:0;width:min(520px,96vw);max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#000b}
 .dh{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1}
 .dh h2{font-size:16px;margin:0}
@@ -245,7 +247,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.5.1</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.5.2</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
