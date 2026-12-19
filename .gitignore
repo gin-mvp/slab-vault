@@ -1,0 +1,16 @@
+# User data — this repo is public, never commit any of it
+*.csv
+*backup*.json
+slab-vault-*.json
+
+# Exported images (scans, collages)
+*.jpg
+*.jpeg
+*.webp
+slab-*.png
+
+# Data / export folders
+data/
+exports/
+backups/
+scans/
