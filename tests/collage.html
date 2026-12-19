@@ -1,0 +1,93 @@
+<script>
+/* Collage (v3.6.0): auto layout, adaptive styled layouts, tap / drag to swap, Add slabs picker, Style panel. Made-up slabs only. */
+(function(){
+  const R=[];const ok=(n,c)=>R.push((c?'PASS ':'FAIL ')+n);
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const click=el=>{if(!el)throw new Error('missing element');el.click()};
+  /* a 60x100 grey image so trimBox has something to work with */
+  const cv=document.createElement('canvas');cv.width=60;cv.height=100;const cx=cv.getContext('2d');cx.fillStyle='#888';cx.fillRect(0,0,60,100);const px=cv.toDataURL('image/png');
+  const rowsOf=R0=>{const m=new Map();for(const r of R0){const y=Math.round(r.y);m.set(y,(m.get(y)||0)+1)}return[...m.entries()].sort((a,b)=>a[0]-b[0]).map(e=>e[1]).join('+')};
+  const ptr=(type,x,y)=>lyC.dispatchEvent(new PointerEvent(type,{clientX:x,clientY:y,pointerId:1,bubbles:true,isPrimary:true,pointerType:'touch'}));
+  const at=q=>{const r=lyC.getBoundingClientRect(),k=r.width/lyC.width;return[r.left+(q.x+q.w/2)*k,r.top+(q.y+q.h/2)*k]};
+  addEventListener('load',()=>setTimeout(async()=>{
+    try{
+      for(let i=0;i<50&&mode==='';i++)await wait(100);
+      if(mode!=='idb')throw new Error('no idb');
+      const S=[];for(let i=0;i<20;i++)S.push(Object.assign(blank(String(81000000+i)),{createdAt:1000+i,name:'Card '+i,set:'Base',scan:px,src:i%2?'psa':'photo',fav:i<3,cat:i<5?'Vintage':'',status:i===7?'For sale':'Collection',tags:i===4?['swirl']:[]}));
+      S.push(Object.assign(blank('89999999'),{createdAt:5000,name:'No scan'}));
+      slabs.push(...S);await write('slabs',S);render();
+      const lsBefore=localStorage.getItem('slabvault_story');
+
+      /* auto layout */
+      openStory(S.slice(0,5));await wait(100);
+      ok('collage opens on Auto',!ly.hidden&&LY.tpl==='auto'&&!lyAddDlg.open);
+      ok('no title, @handle or font controls',!document.getElementById('lyTitle')&&!document.getElementById('lyHandle')&&!/Serif|Mono/.test(ly.textContent));
+      ok('no preset row',!document.getElementById('lyAuto')&&!/Lowest pop|Pop 1s/.test(ly.textContent));
+      const tpls=[...document.querySelectorAll('#lyTpl button[data-t]')].map(b=>b.textContent).join(',');
+      ok('layouts: '+tpls,tpls==='Auto,Spotlight,Front + back,Fan,Pile,Deck,Cascade');
+      ok('5 slabs → rows 3+2 (got '+rowsOf(lyRects())+')',rowsOf(lyRects())==='3+2');
+      const want={1:'1',2:'1+1',3:'2+1',4:'2+2',5:'3+2',6:'2+2+2',7:'3+2+2',8:'3+3+2',9:'3+3+3',16:'4+4+4+4'};
+      const got=Object.keys(want).map(n=>{LY.slots=S.slice(0,+n);return n+':'+rowsOf(lyRects())});
+      ok('story rows '+got.join(' '),Object.keys(want).every((n,i)=>got[i]===n+':'+want[n]));
+      LY.slots=S.slice(0,5);const R5=lyRects();ok('auto: all slabs the same size',R5.every(r=>Math.abs(r.w-R5[0].w)<.5&&Math.abs(r.h-R5[0].h)<.5));
+      const [W,H]=lyDims();ok('auto: inside the canvas',R5.every(r=>r.x>=0&&r.y>=0&&r.x+r.w<=W&&r.y+r.h<=H));
+      ok('auto: rows centred',Math.abs((R5[0].x+R5[2].x+R5[2].w)/2-W/2)<1&&Math.abs((R5[3].x+R5[4].x+R5[4].w)/2-W/2)<1);
+
+      /* styled layouts adapt to the count */
+      for(const t of['fan','pile','stack','cascade']){LY.tpl=t;const c=[1,2,3,7,16].map(n=>{LY.slots=S.slice(0,n);const q=lyRects();return q.length===n&&new Set(q.map(r=>r.slot)).size===n&&q.every(r=>r.x>-W*.2&&r.x+r.w<W*1.2&&r.y>-H*.1&&r.y+r.h<H*1.1)});
+        ok(t+' adapts to 1, 2, 3, 7, 16 slabs',c.every(Boolean))}
+      LY.tpl='fan';LY.slots=S.slice(0,7);let q=lyRects();ok('fan: slab 1 in the middle and on top',q.find(r=>r.slot===0).z===Math.max(...q.map(r=>r.z))&&q.find(r=>r.slot===0).rot===0);
+      LY.tpl='stack';q=lyRects();ok('deck: slab 1 on top',q.find(r=>r.slot===0).z===Math.max(...q.map(r=>r.z)));
+      LY.tpl='solo';ok('spotlight: one spot',lyRects().length===1);LY.tpl='fb';ok('front + back: two spots, same slab',lyRects().length===2&&lyRects().every(r=>r.slot===0));
+      LY.tpl='auto';LY.slots=S.slice(0,5);lyCtl();await lyDraw();
+
+      /* drag to swap, tap to change */
+      const [a,b]=[S[0],S[4]],R1=lyRects(),p0=at(R1[0]),p4=at(R1[4]);
+      ptr('pointerdown',...p0);ptr('pointermove',p0[0]+30,p0[1]+30);ok('drag shows a ghost',!lyGhost.hidden);ptr('pointermove',...p4);ok('drag highlights the target',!lyTgt.hidden);ptr('pointerup',...p4);
+      ok('drag onto another spot swaps them',LY.slots[0]===b&&LY.slots[4]===a&&LY.slots.length===5&&lyGhost.hidden&&lyTgt.hidden);
+      ptr('pointerdown',...p0);ptr('pointerup',p0[0]+3,p0[1]+3);ok('tap opens the change-slab picker',$("#pick").open&&LY.slot===0);
+      click(document.querySelector(`#pkList button[data-id="${S[1].id}"]`));ok('picking a slab already in the collage swaps them',!$("#pick").open&&LY.slots[0]===S[1]&&LY.slots[1]===b);
+      ptr('pointerdown',...p0);ptr('pointerup',...p0);click(document.querySelector(`#pkList button[data-id="${S[9].id}"]`));ok('picking another slab replaces it',LY.slots[0]===S[9]&&LY.slots.length===5);
+      ptr('pointerdown',...p0);ptr('pointerup',...p0);click(pkNone);ok('Remove from collage: layout reflows',LY.slots.length===4&&!LY.slots.includes(S[9])&&lyRects().length===4);
+      ok('counter shows 4 / 16',lyN.textContent==='4 / 16');
+
+      /* Add slabs picker */
+      click(lyAdd);ok('Add slabs opens with the current slabs ticked',lyAddDlg.open&&document.querySelectorAll('#laList button.on').length===4);
+      ok('only slabs with a scan are listed',document.querySelectorAll('#laList button').length===20);
+      click(document.querySelector('#laFilt button[data-g="fav"]'));ok('Favourites filter',document.querySelectorAll('#laList button').length===3);
+      click(document.querySelector('#laFilt button[data-g="fav"]'));click(document.querySelector('#laFilt button[data-g="cat"][data-v="Vintage"]'));click(document.querySelector('#laFilt button[data-g="tags"][data-v="swirl"]'));
+      ok('groups combine with AND',document.querySelectorAll('#laList button').length===1);
+      click(document.querySelector('#laFilt button[data-g="cat"][data-v="Vintage"]'));click(document.querySelector('#laFilt button[data-g="tags"][data-v="swirl"]'));
+      laQ.value='Card 12';laQ.dispatchEvent(new Event('input'));ok('search',document.querySelectorAll('#laList button').length===1);
+      click(document.querySelector('#laList button'));ok('tap adds with its number',laSel.length===5&&document.querySelector('#laList button.on b').textContent==='5');
+      laQ.value='';laQ.dispatchEvent(new Event('input'));click(laAll);ok('All shown stops at 16',laSel.length===16);
+      const n0=laSel.length;click(document.querySelector('#laList button:not(.on)'));ok('cannot go past 16',laSel.length===n0);
+      click(laDone);await wait(50);ok('Done applies: 16 slabs in 4+4+4+4',!lyAddDlg.open&&LY.slots.length===16&&rowsOf(lyRects())==='4+4+4+4');
+      click(lyAdd);click(laClr);click(document.querySelector(`#laList button[data-id="${S[2].id}"]`));lyAddDlg.close();await wait(50);ok('closing applies too',LY.slots.length===1&&LY.slots[0]===S[2]);
+
+      /* Style panel */
+      click(lyStyle);ok("Style panel replaces the main controls",!lyStyleP.hidden&&lyMain.offsetHeight===0&&lyStyleP.offsetHeight>0);
+      const hs=[...document.querySelectorAll('#lyStyleB h3')].map(h=>h.textContent).join(',');ok('sections '+hs,hs==='Format,Scene,Background,Effects');
+      click(document.querySelector('#lyStyleB button[data-f="post"]'));ok('format Post 4:5',lyC.height===1350);
+      click(document.querySelector('#lyStyleB button[data-s="holo"]'));click(document.querySelector('#lyStyleB button[data-c="#ffffff"]'));click(document.querySelector('#lyStyleB button[data-x="frame"]'));
+      const st=JSON.parse(localStorage.getItem('slabvault_story'));ok('style saved without font or handle',st.fmt==='post'&&st.scene==='holo'&&st.bg==='#ffffff'&&st.fx.frame&&!('font' in st)&&!('handle' in st));
+      ok('preview stays visible above the panel',lyC.getBoundingClientRect().height>innerHeight*.2);
+      click(lyStyleDone);ok('Done returns to the main controls',lyStyleP.hidden&&!lyMain.hidden);
+      await lyDraw(true);let blob=await new Promise(r=>lyC.toBlob(r,'image/png'));ok('exports a PNG',blob&&blob.size>1000);
+
+      /* empty collage from the menu */
+      closeOverlay();await wait(100);
+      openStory([]);await wait(50);ok('empty collage opens Add slabs straight away',lyAddDlg.open);lyAddDlg.close();await wait(50);
+      ok('empty: one "+ Add slabs" spot',LY.slots.length===0&&lyRects().length===1);
+      const e0=at(lyRects()[0]);ptr('pointerdown',...e0);ptr('pointerup',...e0);ok('tapping the empty spot opens Add slabs',lyAddDlg.open);lyAddDlg.close();
+      closeOverlay();await wait(100);
+      /* selection of more than 16 */
+      openStory(S.slice(0,20));ok('more than 16 selected: first 16 used',LY.slots.length===16);closeOverlay();await wait(100);
+      ok('browse filters untouched by the picker',nFilters()===0);
+      if(lsBefore===null)localStorage.removeItem('slabvault_story');
+      ok('version label '+appVer.textContent,appVer.textContent==='v3.6.0');
+    }catch(e){R.push('FAIL exception: '+e.message+' '+(e.stack||'').split('\n')[1])}
+    fetch('/result',{method:'POST',body:R.join('\n')+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none')}).catch(()=>{});
+  },800));
+})();
+</script>

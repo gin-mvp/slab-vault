@@ -71,16 +71,23 @@ dialog::backdrop{background:#000b}
 input[type=range]{padding:0;width:100%;accent-color:var(--acc);border:0;background:none;height:32px}
 #ly{background:var(--bg)}
 .lyPrev{flex:1;display:flex;align-items:center;justify-content:center;padding:10px;min-height:0}
-#lyCanvas{height:100%;max-width:100%;width:auto;border-radius:6px;box-shadow:0 0 0 1px #2a2f3a;touch-action:manipulation}
+#lyCanvas{height:100%;max-width:100%;width:auto;border-radius:6px;box-shadow:0 0 0 1px #2a2f3a;touch-action:none;user-select:none;-webkit-user-select:none}
 .lyCtl{background:#0f1115;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;flex:none}
 .hrow{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
-.hrow button{flex:none}.lyCtl .chip{padding:7px 11px;font-size:13px}.lyCtl .sw{width:30px;height:30px}.sep{width:1px;align-self:stretch;background:var(--line);flex:none;margin:0 4px}
+.hrow button{flex:none}.lyCtl .chip{padding:7px 11px;font-size:13px}.lyCtl .sw{width:30px;height:30px}
+#lyMain{display:flex;flex-direction:column;gap:8px}#lyMain[hidden],#laFilt[hidden]{display:none}.lyBtns{display:flex;gap:8px}.lyBtns button{flex:1}
+#lyStyleP{max-height:42dvh;overflow-y:auto;margin:-2px 0}.lyStyleH{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#0f1115;padding-bottom:4px}
+#lyStyleB h3,#lyAddDlg h3{font-size:12px;color:var(--mut);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.04em}.swrow{display:flex;flex-wrap:wrap;gap:8px}
+#lyGhost{position:fixed;left:0;top:0;width:72px;margin:-60px 0 0 -36px;opacity:.85;pointer-events:none;z-index:60;border-radius:4px;box-shadow:0 6px 18px #000a}
+#lyTgt{position:fixed;pointer-events:none;z-index:59;border:3px solid var(--acc);border-radius:6px;background:#e8c35a22}
+#laFilt button{flex:none;border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}#laFilt button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}.sep{width:1px;align-self:stretch;background:var(--line);flex:none;margin:0 4px}
 .sw{width:36px;height:36px;border-radius:50%;border:2px solid #ffffff40;flex:none;padding:0}
 .sw.on{border:3px solid var(--acc)}
-#pkList{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#pkList button{padding:0;overflow:hidden;background:#0b0d10}
-#pkList img{width:100%;aspect-ratio:3/4;object-fit:contain;display:block}
-#pkList span{display:block;font-size:11px;padding:3px;font-family:ui-monospace,Menlo,monospace}
+.pkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pkgrid button{padding:0;overflow:hidden;background:#0b0d10;position:relative}.pkgrid button.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.pkgrid img{width:100%;aspect-ratio:3/4;object-fit:contain;display:block}
+.pkgrid span{display:block;font-size:11px;padding:3px;font-family:ui-monospace,Menlo,monospace}
+.pkgrid b{position:absolute;top:4px;left:4px;background:var(--acc);color:#111;border-radius:999px;min-width:22px;height:22px;font-size:12px;line-height:22px;text-align:center;padding:0 5px}
 .menu{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .menu h3{font-size:12px;color:var(--mut);margin:8px 0 0;text-transform:uppercase;letter-spacing:.04em}
 .menu p{margin:0;font-size:13px;color:var(--mut)}
@@ -197,21 +204,29 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
 
 <div id="ly" class="full" hidden>
   <div class="dh" style="position:static"><h2>Collage</h2><div style="display:flex;gap:6px"><button class="pri" id="lyExport">Share / save</button><button id="lyClose" aria-label="Close">✕</button></div></div>
-  <div class="lyPrev"><canvas id="lyCanvas" width="1080" height="1920" aria-label="Story preview — tap a spot to pick a slab"></canvas></div>
+  <div class="lyPrev"><canvas id="lyCanvas" width="1080" height="1920" aria-label="Collage preview: tap a slab to change it, drag it onto another to swap"></canvas></div>
   <div class="lyCtl">
-    <div class="hrow" id="lyFmt"></div>
-    <div class="hrow" id="lyTpl"></div>
-    <div class="hrow" id="lyAuto"></div>
-    <div class="hrow" id="lyScene"></div>
-    <div class="hrow" id="lyBg"></div>
-    <div class="hrow" id="lyFx"></div>
-    <div style="display:flex;gap:6px"><input id="lyTitle" placeholder="Title (optional)" style="flex:1;min-width:0"><input id="lyHandle" placeholder="@handle" style="width:120px"></div>
-    <div class="sub">Tap a slab on the preview to change it.</div>
+    <div id="lyMain">
+      <div class="hrow" id="lyTpl"></div>
+      <div class="lyBtns"><button id="lyAdd">+ Add slabs <span class="sub" id="lyN"></span></button><button id="lyStyle">Style</button></div>
+      <div class="sub" id="lyHint"></div>
+    </div>
+    <div id="lyStyleP" hidden>
+      <div class="lyStyleH"><b>Style</b><button class="pri" id="lyStyleDone">Done</button></div>
+      <div id="lyStyleB"></div>
+    </div>
   </div>
 </div>
+<img id="lyGhost" alt="" hidden><div id="lyTgt" hidden></div>
 <dialog id="pick">
-  <div class="dh"><h2>Pick a slab</h2><button type="button" data-close>✕</button></div>
-  <div class="db"><input type="search" id="pkQ" placeholder="Search cert #, card, set…"><button id="pkNone">Empty this spot</button><div id="pkList"></div></div>
+  <div class="dh"><h2>Change this slab</h2><button type="button" data-close>✕</button></div>
+  <div class="db"><input type="search" id="pkQ" placeholder="Search cert #, card, set…"><button id="pkNone">Remove from collage</button><div id="pkList" class="pkgrid"></div></div>
+</dialog>
+<dialog id="lyAddDlg" class="sheet">
+  <div class="dh"><h2>Add slabs <span class="sub" id="laCount"></span></h2><button type="button" class="pri" id="laDone">Done</button></div>
+  <div class="db"><input type="search" id="laQ" placeholder="Search cert #, card, set, #tag…"><div class="hrow" id="laFilt"></div>
+    <div style="display:flex;gap:6px"><button type="button" id="laAll" style="flex:1">+ All shown</button><button type="button" id="laClr">Clear</button></div>
+    <div id="laList" class="pkgrid"></div></div>
 </dialog>
 
 <dialog id="about">
@@ -247,7 +262,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.5.2</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.6.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -317,11 +332,12 @@ const FG={ /* group -> slab matches value v */
   scan:(s,v)=>v==='psa'?isPsaScan(s):!isPsaScan(s),
   status:(s,v)=>stOf(s)===v,
   cat:(s,v)=>(s.cat||'')===v};
-function passes(s,skip){
-  for(const g in FG)if(g!==skip&&F[g].size&&![...F[g]].some(v=>FG[g](s,v)))return false;
-  if(skip!=='tags'&&F.tags.size){const t=s.tags||[],m=[...F.tags].map(x=>t.includes(x));if(F.tagAll?!m.every(Boolean):!m.some(Boolean))return false}
-  if(skip!=='fav'&&F.fav&&!s.fav)return false;
+function passIn(f,s,skip){
+  for(const g in FG)if(g!==skip&&f[g].size&&![...f[g]].some(v=>FG[g](s,v)))return false;
+  if(skip!=='tags'&&f.tags.size){const t=s.tags||[],m=[...f.tags].map(x=>t.includes(x));if(f.tagAll?!m.every(Boolean):!m.some(Boolean))return false}
+  if(skip!=='fav'&&f.fav&&!s.fav)return false;
   return true}
+function passes(s,skip){return passIn(F,s,skip)}
 const searched=()=>{const q=$('#q').value.trim().toLowerCase();return q?slabs.filter(s=>[s.cert,s.name,s.grade,s.cat,s.set,s.num,s.status,s.grader,(s.tags||[]).map(t=>'#'+t).join(' ')].join(' ').toLowerCase().includes(q)):slabs};
 const nFilters=()=>F.scan.size+F.status.size+F.cat.size+F.tags.size+(F.fav?1:0);
 function sortSlabs(a){const r=sortRev?-1:1,byCert=(x,y)=>Number(x.cert)-Number(y.cert);
@@ -648,81 +664,54 @@ $('#vwTiltB').onclick=async()=>{if(V.tilt)return tiltOff();if(V.s>1.01)vwFit();V
   try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
   addEventListener('deviceorientation',onOri);vwApply();toast('Tilt your phone (or drag) to sweep the light',2500)};
 
-/* ---------- collage studio (Instagram story / post / square) ---------- */
-const TPL=[['grid4','2 × 2',4],['grid9','3 × 3',9],['wall','Wall 16',16],['hero','1 + 3',4],['mosaic','Mosaic',7],
-  ['solo','Spotlight',1],['fb','Front + back',1],['duo','Duo',2],['trio','Podium',3],
-  ['fan','Fan',5],['pile','Pile',6],['stack','Deck',5],['cascade','Cascade',5],['carousel','Carousel',3],
-  ['top5','Top 5',5],['rarity','Lowest pop',5],['stats','In numbers',3],['cover','Magazine',1],['shelf','Shelf',6],['ring','Ring',9],['wreath','Wreath',8],['tree','Tree',10],['pyr','Pyramid',6]];
+/* ---------- collage (Instagram story / post / square) ---------- */
+/* Auto = even, centered rows for any count; the styled layouts adapt to the number of slabs too. Up to MAXLY slabs. */
+const TPL=[['auto','Auto'],['solo','Spotlight'],['fb','Front + back'],['fan','Fan'],['pile','Pile'],['stack','Deck'],['cascade','Cascade']],MAXLY=16;
 const SCENES=[['flat','Plain'],['grad','Gradient'],['spot','Spotlight'],['studio','Studio'],['holo','Holo'],['blur','Blur'],['stars','Stars'],['snow','Snow']];
 const FX=[['pop','Pop badge'],['shadow','Shadow'],['refl','Reflection'],['glow','Glow'],['frame','Frame'],['labels','Names']];
-const FONTS=[['sans','Bold'],['serif','Serif'],['wide','Wide'],['mono','Mono']];
 const BGS=['#0f1115','#000000','#ffffff','#f1e9da','#e0b84a','#7a1f2b','#1d3557','#1e4d2b','#3b1f5c','#f4b6c2'];
 const FMT={story:[1080,1920,'Story 9:16'],post:[1080,1350,'Post 4:5'],square:[1080,1080,'Square 1:1']};
-const LY={tpl:'grid4',fmt:'story',slots:[],bg:'#0f1115',scene:'spot',fx:{shadow:true},font:'sans',seed:1,slot:0,deco:null},lyC=$('#lyCanvas'),imgCache=new Map(),AR=.6;
+const LY={tpl:'auto',fmt:'story',slots:[],bg:'#0f1115',scene:'spot',fx:{shadow:true},seed:1,slot:0,deco:null},lyC=$('#lyCanvas'),imgCache=new Map(),AR=.6;
 function loadOne(src,cors){return new Promise((res,rej)=>{const im=new Image();if(cors)im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=rej;im.src=src})}
 function loadImg(src){if(!imgCache.has(src))imgCache.set(src,/^https?:/.test(src)?loadOne(src,true).catch(()=>loadOne(viaProxy(src),true)).catch(()=>loadOne(src,false)):loadOne(src,false));return imgCache.get(src)}
-const tplN=t=>(TPL.find(x=>x[0]===t)||TPL[0])[2];
 const rnd=seed=>{let a=seed*9301+49297;return()=>{a=(a*16807)%2147483647;return(a&0xffff)/65536}};
 const hex2=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]};
 const mix=(h,t,f)=>{const a=hex2(h),b=t==='w'?[255,255,255]:[0,0,0];return`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(',')})`};
 const lum=hex=>{const n=parseInt(hex.slice(1),16);return(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255};
-function fontOf(w,px){const f=LY.font;return f==='serif'?`${w>=700?'700':'400'} ${px}px Georgia,'Times New Roman',serif`:f==='mono'?`${w} ${px}px ui-monospace,Menlo,Consolas,monospace`:`${f==='wide'?800:w} ${px}px Inter,system-ui,'Segoe UI',Roboto,sans-serif`}
-function spaced(ctx,t,x,y,sp,align){if(!sp){ctx.textAlign=align||'center';ctx.fillText(t,x,y);return}const ws=[...t].map(c=>ctx.measureText(c).width),tw=ws.reduce((a,b)=>a+b,0)+sp*(ws.length-1);let cx=align==='left'?x:x-tw/2;ctx.textAlign='left';[...t].forEach((c,i)=>{ctx.fillText(c,cx,y);cx+=ws[i]+sp})}
+const fontOf=(w,px)=>`${w} ${px}px Inter,system-ui,'Segoe UI',Roboto,sans-serif`;
 function fitText(ctx,t,maxW,px,w){let fs=px;ctx.font=fontOf(w,fs);while(ctx.measureText(t).width>maxW&&fs>14){fs-=2;ctx.font=fontOf(w,fs)}return fs}
 
-function openStory(list){const l=(list||[]).filter(s=>s.scan),n=l.length;LY.slots=l.slice(0,16);
-  LY.tpl=pickTpl(n);
-  try{const st=JSON.parse(localStorage.getItem('slabvault_story')||'{}');for(const k of['bg','fmt','scene','font'])if(st[k])LY[k]=st[k];if(st.fx)LY.fx=st.fx;if(st.handle)$('#lyHandle').value=st.handle}catch(e){}
-  tplDefaults();openOverlay('ly');lyCtl();lyDraw()}
-const pickTpl=n=>n===1?'solo':n===2?'duo':n===3?'trio':n===4||!n?'grid4':n===5?'fan':n===6?'pile':n===7?'mosaic':n===8?'wreath':n===9?'grid9':n===10?'tree':'wall';
-const byPop=()=>slabs.filter(s=>s.scan&&s.pop!=null).sort((a,b)=>a.pop-b.pop||(a.popHigher??99)-(b.popHigher??99));
-const AUTO=[['low','Lowest pop'],['pop1','Pop 1s'],['top','Top pop'],['fav','Favourites'],['ten','10s']],AUTOT={low:'Lowest pop',pop1:'Pop 1 club',top:'Nothing graded higher',fav:'Favourites',ten:'Gem mint 10s',rarity:'Lowest pop',stats:'The collection'};
-function autoFill(kind,keepTpl){const l=kind==='low'?byPop():kind==='pop1'?byPop().filter(s=>s.pop===1):kind==='top'?slabs.filter(s=>s.scan&&s.popHigher===0):kind==='fav'?slabs.filter(s=>s.scan&&s.fav):slabs.filter(s=>s.scan&&/^10/.test(s.grade||''));
-  if(!l.length){toast(kind==='fav'?'No favourite with a scan yet':kind==='ten'?'No 10 with a scan yet':'No pop data yet: add Pop in Edit (paste the PSA page) or via CSV',6000);return false}
-  LY.slots=l.slice(0,16);if(!keepTpl)LY.tpl=kind==='low'?'rarity':pickTpl(Math.min(l.length,16));const tt=$('#lyTitle');if(!tt.value||Object.values(AUTOT).includes(tt.value))tt.value=AUTOT[kind];return true}
-const popTxt=s=>s&&s.pop!=null?(s.pop===1&&s.popHigher===0?'1 of 1':'Pop '+s.pop+(s.popHigher===0?' · none higher':s.popHigher!=null?' · '+s.popHigher+' higher':'')):'';
-function tplDefaults(){const t=LY.tpl;
-  if((t==='rarity'||t==='stats')&&byPop().length){autoFill('low',true);$('#lyTitle').value=AUTOT[t]}
-  if(t==='tree'||t==='wreath'){if(!$('#lyTitle').value)$('#lyTitle').value='Merry Slabmas';if(lum(LY.bg)<.2&&LY.bg!=='#7a1f2b')LY.bg='#7a1f2b';if(LY.scene==='flat')LY.scene='snow'}
-  if(t==='solo'){LY.scene='spot';LY.fx.refl=true}
-  if(t==='shelf'){LY.fx.refl=true}}
+function openStory(list){const l=(list||[]).filter(s=>s.scan);LY.slots=l.slice(0,MAXLY);LY.tpl='auto';LY.slot=0;$('#lyStyleP').hidden=true;$('#lyMain').hidden=false;
+  try{const st=JSON.parse(localStorage.getItem('slabvault_story')||'{}');for(const k of['bg','fmt','scene'])if(st[k])LY[k]=st[k];if(st.fx)LY.fx=st.fx}catch(e){}
+  if(!FMT[LY.fmt])LY.fmt='story';if(!SCENES.some(x=>x[0]===LY.scene))LY.scene='spot';
+  openOverlay('ly');lyCtl();lyDraw();
+  if(l.length>MAXLY)toast(`A collage holds up to ${MAXLY} slabs: the first ${MAXLY} are used`,5000);
+  if(!l.length)openAdd()}
 function lyDims(){const f=FMT[LY.fmt]||FMT.story;if(lyC.width!==f[0])lyC.width=f[0];if(lyC.height!==f[1])lyC.height=f[1];return f}
+/* even rows: take the column count that gives the biggest slabs (a lone slab in a row counts as smaller, from 4 slabs up), then spread n over the rows (sizes differ by at most 1, longer rows first): 5 → 3+2, 6 → 2+2+2, 7 → 3+2+2 */
+function autoRows(n,w,h,g){let best=null;for(let c=1;c<=n;c++){const r=Math.ceil(n/c),cw=Math.min((w-(c-1)*g)/c,(h-(r-1)*g)/r*AR)*(n>3&&n%r&&Math.floor(n/r)===1?.8:1);if(!best||cw>best.cw+.5)best={r,cw}}
+  const r=best.r,b=Math.floor(n/r),x=n%r;return Array.from({length:r},(_,i)=>b+(i<x?1:0))}
 
 /* every layout returns slab spots: {x,y,w,h,rot,alpha,z,slot,src} */
-function lyRects(){const [W,H]=lyDims(),P=56,g=Math.round(W*.026),tt=$('#lyTitle').value.trim(),hd=$('#lyHandle').value.trim(),t=LY.tpl,
-  top=t==='cover'?Math.round(H*.2):tt?Math.round(H*.1)+20:P+10,bot=hd?Math.round(H*.07)+20:P+10,x=P,y=top,w=W-2*P,h=H-top-bot,R=[],tall=H/W>1.4,rand=rnd(LY.seed+t.length*7);
+function lyRects(){const [W,H]=lyDims(),P=56,g=Math.round(W*.026),t=LY.tpl,x=P,y=P+10,w=W-2*P,h=H-2*(P+10),R=[],rand=rnd(LY.seed+t.length*7),n=Math.max(1,Math.min(MAXLY,LY.slots.length));
   LY.deco=null;let si=0;
   const add=(r,o={})=>{R.push(Object.assign({rot:0,alpha:1,z:R.length,slot:si++},r,o));return R[R.length-1]};
   const box=(cx,cy,hh,o)=>add({x:cx-hh*AR/2,y:cy-hh/2,w:hh*AR,h:hh},o);
-  const grid=(c,r,yy=y,hh=h)=>{const cw=(w-(c-1)*g)/c,ch=(hh-(r-1)*g)/r;for(let j=0;j<r;j++)for(let i=0;i<c;i++)add({x:x+i*(cw+g),y:yy+j*(ch+g),w:cw,h:ch})};
-  const rows=(counts,yy,hh)=>{const n=counts.length,mx=Math.max(...counts);let ch=(hh-(n-1)*g)/n,cw=ch*AR;if(mx*cw+(mx-1)*g>w){cw=(w-(mx-1)*g)/mx;ch=cw/AR}
-    const tot=n*ch+(n-1)*g;let y0=yy+(hh-tot)/2;const t0=y0,rb=[];counts.forEach(c=>{const rw=c*cw+(c-1)*g;for(let i=0;i<c;i++)add({x:x+(w-rw)/2+i*(cw+g),y:y0,w:cw,h:ch});rb.push({y:y0+ch,l:x+(w-rw)/2,r:x+(w+rw)/2});y0+=ch+g});return{cw,ch,top:t0,bottom:t0+tot,rb}};
-  const cx=x+w/2,cy=y+h/2,mh=Math.min(h,w/AR);
-  if(t==='grid4')grid(2,2);
-  else if(t==='grid9')grid(3,3);
-  else if(t==='wall')grid(4,4);
-  else if(t==='hero'){const hh=(h-g)*.62,cw=(w-2*g)/3;add({x,y,w,h:hh});for(let i=0;i<3;i++)add({x:x+i*(cw+g),y:y+hh+g,w:cw,h:h-hh-g})}
-  else if(t==='mosaic'){const lw=(w-g)*.5,rw=w-lw-g,cw=(rw-g)/2,ch=(h-2*g)/3;add({x,y,w:lw,h});for(let j=0;j<3;j++)for(let i=0;i<2;i++)add({x:x+lw+g+i*(cw+g),y:y+j*(ch+g),w:cw,h:ch})}
-  else if(t==='solo'){const hp=LY.slots[0]&&LY.slots[0].pop!=null,hh=Math.min(h*(hp?.64:.78),w*.9/AR);box(cx,hp?y+hh/2+h*.02:cy-h*.04,hh)}
+  const rows=(counts,yy,hh)=>{const nr=counts.length,mx=Math.max(...counts);let ch=(hh-(nr-1)*g)/nr,cw=ch*AR;if(mx*cw+(mx-1)*g>w){cw=(w-(mx-1)*g)/mx;ch=cw/AR}
+    const tot=nr*ch+(nr-1)*g;let y0=yy+(hh-tot)/2;counts.forEach(c=>{const rw=c*cw+(c-1)*g;for(let i=0;i<c;i++)add({x:x+(w-rw)/2+i*(cw+g),y:y0,w:cw,h:ch});y0+=ch+g})};
+  const cx=x+w/2,cy=y+h/2;
+  if(t==='solo'){const hp=LY.slots[0]&&LY.slots[0].pop!=null,hh=Math.min(h*(hp?.64:.78),w*.9/AR);box(cx,hp?y+hh/2+h*.02:cy-h*.04,hh)}
   else if(t==='fb'){const hh=Math.min(h*.8,(w-g)/2/AR);box(cx-(hh*AR+g)/2,cy,hh);si=0;box(cx+(hh*AR+g)/2,cy,hh,{src:'back'});LY.deco={type:'fb',y:cy+hh/2+g*1.6}}
-  else if(t==='duo'){const hh=Math.min(h*.8,(w-g)/2/AR);box(cx-(hh*AR+g)/2,cy,hh);box(cx+(hh*AR+g)/2,cy,hh)}
-  else if(t==='trio'){const hh=Math.min(h*.62,(w-2*g)/(2.6*AR)),sh=hh*.8,base=cy+hh*.42,pw=hh*AR,sw=sh*AR;box(cx,base-hh*.12-hh/2,hh,{z:3});box(cx-pw/2-g-sw/2,base-sh/2,sh);box(cx+pw/2+g+sw/2,base-sh/2,sh);
-    LY.deco={type:'podium',steps:[[cx-pw/2-g-sw/2,sw,base+g*.6,2],[cx,pw,base-hh*.12+g*.6,1],[cx+pw/2+g+sw/2,sw,base+g*.6,3]],bottom:base+hh*.42}}
-  else if(t==='fan'){const hh=Math.min(h*.5,w*.36/AR),py=cy+hh*1.05,Rr=hh*1.05;[-30,-15,0,15,30].forEach((a,i)=>{const r=a*Math.PI/180;box(cx+Rr*Math.sin(r),py-Rr*Math.cos(r),hh,{rot:a,z:10-Math.abs(i-2)})});
-    R.sort((a,b)=>a.slot-b.slot);const order=[3,1,0,2,4];R.forEach((r,i)=>r.slot=order[i])}
-  else if(t==='pile'){const hh=Math.min(h*.42,w*.5/AR),c=tall?2:3,rr=tall?3:2;for(let j=0;j<rr;j++)for(let i=0;i<c;i++){const px=x+(i+.5)*w/c+(rand()-.5)*w*.08,py=y+(j+.5)*h/rr+(rand()-.5)*h*.05;box(px,py,hh,{rot:(rand()-.5)*26})}}
-  else if(t==='stack'){const hh=Math.min(h*.66,w*.66/AR),dx=hh*AR*.11,dy=-hh*.06;for(let i=4;i>=0;i--)box(cx-dx*1.6+i*dx,cy+dy*-1.6+i*dy,hh*Math.pow(.95,i),{slot:i,z:10-i,rot:i*2.5})}
-  else if(t==='cascade'){const hh=Math.min(h*.46,w*.6/AR),sx=(w-hh*AR)/4,sy=(h-hh)/4;for(let i=0;i<5;i++)box(x+hh*AR/2+i*sx,y+hh/2+i*sy,hh,{rot:-4+i*2})}
-  else if(t==='carousel'){const hh=Math.min(h*.8,w*.72/AR),sh=hh*.8;box(cx,cy,hh,{z:5});box(x-sh*AR*.12,cy,sh,{alpha:.5,z:1});box(x+w+sh*AR*.12,cy,sh,{alpha:.5,z:1});LY.deco={type:'dots',y:cy+hh/2+g*2}}
-  else if(t==='top5'){const rh=(h-4*g)/5;for(let i=0;i<5;i++){const ry=y+i*(rh+g);add({x:x+rh*.62,y:ry,w:rh*AR,h:rh})}LY.deco={type:'top5',rh}}
-  else if(t==='rarity'){const rh=(h-4*g)/5;for(let i=0;i<5;i++)add({x:x+rh*.62,y:y+i*(rh+g),w:rh*AR,h:rh});LY.deco={type:'top5',rh,pop:true}}
-  else if(t==='stats'){const sh=h*.5,hh=Math.min(h-sh-g*2,(w-2*g)/3/AR);[-1,0,1].forEach(k=>box(cx+k*(hh*AR+g),y+sh+g*2+hh/2,hh));LY.deco={type:'stats',x,y,w,h:sh,g}}
-  else if(t==='cover'){box(cx,y+(H-y-bot)*.5,Math.min((H-y-bot)*.92,w*.92/AR));LY.deco={type:'cover'}}
-  else if(t==='shelf'){const m=rows(tall?[2,2,2]:[3,3],y,h);LY.deco={type:'shelf',...m}}
-  else if(t==='ring'||t==='wreath'){const sh=Math.min(w*.3,h*.24),Rx=w/2-sh*AR/2-g*.3,Ry=Math.min(h/2-sh/2-g*.3-(t==='wreath'?sh*.3:0),Rx*1.45);if(t==='ring')box(cx,cy,Math.min(Ry*1.05,Rx*1.25/AR),{z:20});
-    for(let i=0;i<8;i++){const a=-Math.PI/2+i*Math.PI/4;box(cx+Rx*Math.cos(a),cy+Ry*Math.sin(a),sh)}LY.deco=t==='wreath'?{type:'wreath',cx,cy,Rx,Ry,sh}:null}
-  else if(t==='tree'){const st=h*.15,tr=h*.09,m=rows([1,2,3,4],y+st,h-st-tr);LY.deco={type:'tree',...m,cx:W/2,g}}
-  else if(t==='pyr')rows([1,2,3],y,h);
+  else if(t==='fan'){/* centre card = slab 1, then alternating outwards */
+    const st=n>1?Math.min(15,70/(n-1)):0,A=(n-1)*st/2*Math.PI/180,fw=2.1*Math.sin(A)+AR*Math.cos(A)+Math.sin(A)*.5,hh=Math.min(h*.6,w*.95/fw),Rr=hh*1.05,py=cy-Rr*(1-Math.cos(A))/2+Rr,mid=(n-1)/2,
+      rank=[...Array(n).keys()].sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid)||a-b);
+    for(let i=0;i<n;i++){const a=(i-mid)*st,r=a*Math.PI/180;box(cx+Rr*Math.sin(r),py-Rr*Math.cos(r),hh,{rot:a,z:100-Math.abs(i-mid)*2,slot:rank.indexOf(i)})}}
+  else if(t==='pile'){const counts=autoRows(n,w,h,g),nr=counts.length,mx=Math.max(...counts),hh=Math.min(h*.72,w*.72/AR,h/nr*.92,w/mx/AR*.92);
+    counts.forEach((c,j)=>{for(let i=0;i<c;i++)box(x+(i+.5)*w/c+(rand()-.5)*w*.08/mx,y+(j+.5)*h/nr+(rand()-.5)*h*.05/nr,hh,{rot:(rand()-.5)*26})})}
+  else if(t==='stack'){/* slab 1 on top */const hh=Math.min(h*.66,w*.66/AR),sp=Math.max(1,n-1),dx=hh*AR*.44/sp,dy=-hh*.24/sp,o=n>1?sp*.4:0;
+    for(let i=n-1;i>=0;i--)box(cx+(i-o)*dx,cy+(i-o)*dy,hh*(1-.2*i/sp),{slot:i,z:100-i,rot:i*10/sp})}
+  else if(t==='cascade'){const hh=Math.min(h*.46,w*.6/AR);if(n===1)box(cx,cy,hh);else{const sx=(w-hh*AR)/(n-1),sy=(h-hh)/(n-1);for(let i=0;i<n;i++)box(x+hh*AR/2+i*sx,y+hh/2+i*sy,hh,{rot:-4+i*8/(n-1)})}}
+  else rows(autoRows(n,w,h,g),y,h);
   return R}
 
 function star(ctx,cx,cy,r){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;ctx.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a))}ctx.closePath()}
@@ -745,7 +734,7 @@ function scene(ctx,W,H,first){const b=LY.bg,s=LY.scene,rand=rnd(LY.seed*13+5),li
 function slabCanvas(im,b,dw,dh){const c=document.createElement('canvas');c.width=Math.max(1,Math.round(dw));c.height=Math.max(1,Math.round(dh*.38));const x=c.getContext('2d');
   x.translate(0,dh);x.scale(1,-1);x.drawImage(im,b.sx,b.sy,b.sw,b.sh,0,0,dw,dh);x.setTransform(1,0,0,1,0,0);x.globalCompositeOperation='destination-in';
   const gr=x.createLinearGradient(0,0,0,c.height);gr.addColorStop(0,'rgba(0,0,0,.38)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,c.width,c.height);return c}
-function drawSlab(ctx,im,r,s,fg,k){const F=LY.fx,b=trimBox(im),lab=F.labels&&!r.rot&&!['top5','cover','carousel'].includes(LY.tpl)&&s?Math.max(34,r.w*.2):0,fr=F.frame?Math.max(8,r.w*.045):0;
+function drawSlab(ctx,im,r,s,fg,k){const F=LY.fx,b=trimBox(im),lab=F.labels&&!r.rot&&s?Math.max(34,r.w*.2):0,fr=F.frame?Math.max(8,r.w*.045):0;
   const kk=Math.min((r.w-2*fr)/b.sw,(r.h-lab-2*fr-(F.frame?fr*1.6:0))/b.sh),dw=b.sw*kk,dh=b.sh*kk,ccx=r.x+r.w/2,ccy=r.y+(r.h-lab)/2-(F.frame?fr*.8:0);
   ctx.save();ctx.globalAlpha=r.alpha;ctx.translate(ccx,ccy);if(r.rot)ctx.rotate(r.rot*Math.PI/180);
   const sh=()=>{if(F.glow){ctx.shadowColor=lum(LY.bg)>.55?'rgba(255,190,60,.9)':'rgba(255,225,140,.85)';ctx.shadowBlur=Math.max(24,r.w*.16)}else if(F.shadow){ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=Math.max(10,r.w*.09);ctx.shadowOffsetY=r.w*.035}};
@@ -761,67 +750,81 @@ let lyBusy=0;
 async function lyDraw(exp){const my=++lyBusy,ctx=lyC.getContext('2d'),R=lyRects(),[W,H]=lyDims(),k=W/1080,fg=lum(LY.bg)>.55&&!['stars','blur'].includes(LY.scene)?'#111111':'#ffffff',acc=fg==='#111111'?'#8a6a12':'#e8c35a';
   const ims=await Promise.all(R.map(r=>{const s=LY.slots[r.slot],src=s&&(r.src==='back'?s.back:s.scan);return src?loadImg(src).catch(()=>null):null}));if(my!==lyBusy&&!exp)return;
   ctx.clearRect(0,0,W,H);scene(ctx,W,H,ims.find(Boolean));ctx.textAlign='center';ctx.fillStyle=fg;
-  const title=$('#lyTitle').value.trim(),handle=$('#lyHandle').value.trim(),d=LY.deco,sp=LY.font==='wide'?10*k:0;
-  if(d&&d.type==='tree'){ctx.save();ctx.fillStyle='#1f5d30';ctx.globalAlpha=.92;ctx.beginPath();const sr=Math.min(d.cw*.34,d.ch*.24),sy=d.top-d.g*.7-sr*.85;ctx.moveTo(d.cx,sy);ctx.lineTo(d.cx+(4*d.cw+3*d.g)/2+d.g*1.6,d.bottom+d.g*.6);ctx.lineTo(d.cx-(4*d.cw+3*d.g)/2-d.g*1.6,d.bottom+d.g*.6);ctx.closePath();ctx.fill();ctx.restore();
-    ctx.save();ctx.fillStyle='#6b4423';const tw=d.cw*.55,th=Math.min(d.ch*.45,(H-d.bottom)*.4);ctx.fillRect(d.cx-tw/2,d.bottom+d.g*.6,tw,th);ctx.restore();
-    ctx.save();ctx.fillStyle='#f5c542';ctx.shadowColor='rgba(245,197,66,.8)';ctx.shadowBlur=30*k;star(ctx,d.cx,sy,sr);ctx.fill();ctx.restore()}
-  if(d&&d.type==='wreath'){ctx.save();const rand=rnd(3);ctx.lineWidth=d.sh*.62;ctx.strokeStyle='#1f5d30';ctx.beginPath();ctx.ellipse(d.cx,d.cy,d.Rx,d.Ry,0,0,7);ctx.stroke();
-    for(let i=0;i<70;i++){const a=rand()*7,q=(rand()-.5)*d.sh*.6;ctx.fillStyle=['#2e7d3e','#174a26','#3f9150'][i%3];ctx.beginPath();ctx.ellipse(d.cx+(d.Rx+q)*Math.cos(a),d.cy+(d.Ry+q)*Math.sin(a),d.sh*.12,d.sh*.05,a,0,7);ctx.fill()}
-    for(let i=0;i<16;i++){const a=i*Math.PI/8+.2,q=(i%2?1:-1)*d.sh*.22;ctx.fillStyle='#c8102e';ctx.beginPath();ctx.arc(d.cx+(d.Rx+q)*Math.cos(a),d.cy+(d.Ry+q)*Math.sin(a),d.sh*.045,0,7);ctx.fill()}
-ctx.restore()}
-  if(d&&d.type==='shelf'){d.rb.forEach(q=>{ctx.save();const pad=24*k,yy=q.y+4*k;ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=22*k;ctx.shadowOffsetY=10*k;const gr=ctx.createLinearGradient(0,yy,0,yy+16*k);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,.15)');ctx.fillStyle=gr;ctx.fillRect(q.l-pad,yy,q.r-q.l+2*pad,14*k);ctx.restore()})}
-  if(title&&LY.tpl!=='cover'){ctx.fillStyle=fg;const fs=fitText(ctx,title,W-140*k,Math.round(78*k),700);spaced(ctx,LY.font==='wide'?title.toUpperCase():title,W/2,Math.round(H*.1)-6,sp)}
-  if(d&&d.type==='podium'){d.steps.forEach(([x0,ww,yt,n])=>{ctx.save();const hgt=d.bottom-yt+40*k,gr=ctx.createLinearGradient(0,yt,0,yt+hgt);gr.addColorStop(0,n===1?'#f0cf62':n===2?'#d9dde3':'#d89a62');gr.addColorStop(1,n===1?'#a8821c':n===2?'#8d939c':'#8a5427');ctx.fillStyle=gr;ctx.shadowColor='rgba(0,0,0,.4)';ctx.shadowBlur=20*k;ctx.fillRect(x0-ww/2,yt,ww,hgt);ctx.shadowColor='transparent';ctx.fillStyle='rgba(0,0,0,.55)';ctx.font=fontOf(800,Math.round(Math.min(90*k,hgt*.6)));ctx.textAlign='center';ctx.fillText(String(n),x0,yt+Math.min(hgt*.7,100*k));ctx.restore()})}
-  const order=R.map((r,i)=>i).sort((a,b)=>R[a].z-R[b].z);
+  const d=LY.deco,order=R.map((r,i)=>i).sort((a,b)=>R[a].z-R[b].z);
   for(const i of order){const r=R[i],im=ims[i],s=LY.slots[r.slot];
     if(im)drawSlab(ctx,im,r,s,fg,k);
     else if(!exp){ctx.save();ctx.translate(r.x+r.w/2,r.y+r.h/2);if(r.rot)ctx.rotate(r.rot*Math.PI/180);ctx.globalAlpha=.4*r.alpha;ctx.strokeStyle=fg;ctx.setLineDash([14,10]);ctx.lineWidth=3;ctx.strokeRect(-r.w/2+6,-r.h/2+6,r.w-12,r.h-12);
-      ctx.globalAlpha=.7*r.alpha;ctx.fillStyle=fg;ctx.textAlign='center';ctx.font=fontOf(600,Math.round(Math.min(40,r.w*.13)));ctx.fillText(r.src==='back'&&s?'No back scan':'+ Tap',0,10);ctx.restore()}}
-  if(d&&d.type==='wreath'){ctx.save();const by=d.cy+d.Ry+d.sh*.5+d.sh*.12,bs=d.sh*.28;ctx.fillStyle='#d4192f';ctx.beginPath();ctx.moveTo(d.cx,by);ctx.quadraticCurveTo(d.cx-bs*1.6,by-bs*1.1,d.cx-bs*1.5,by+bs*.5);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(d.cx,by);ctx.quadraticCurveTo(d.cx+bs*1.6,by-bs*1.1,d.cx+bs*1.5,by+bs*.5);ctx.closePath();ctx.fill();
-    ctx.fillRect(d.cx-bs*.5,by,bs*.35,bs*1.6);ctx.fillRect(d.cx+bs*.15,by,bs*.35,bs*1.6);ctx.beginPath();ctx.arc(d.cx,by,bs*.32,0,7);ctx.fill();ctx.restore()}
+      ctx.globalAlpha=.7*r.alpha;ctx.fillStyle=fg;ctx.textAlign='center';ctx.font=fontOf(600,Math.round(Math.min(40,r.w*.13)));ctx.fillText(r.src==='back'&&s?'No back scan':s?'':'+ Add slabs',0,10);ctx.restore()}}
   if(d&&d.type==='fb'){ctx.fillStyle=fg;ctx.globalAlpha=.75;ctx.font=fontOf(600,Math.round(34*k));const q=R[0],q2=R[1];ctx.textAlign='center';ctx.fillText('FRONT',q.x+q.w/2,d.y);ctx.fillText('BACK',q2.x+q2.w/2,d.y);ctx.globalAlpha=1}
-  if(LY.tpl==='solo'&&LY.slots[0]&&LY.slots[0].pop!=null){const s=LY.slots[0],q=R[0];ctx.save();ctx.textAlign='center';ctx.fillStyle=acc;ctx.font=fontOf(800,Math.round(64*k));const cy2=q.y+q.h+(LY.fx.refl?q.h*.24:30*k)+60*k;ctx.fillText(s.pop===1?'1 of 1':'1 of '+s.pop,W/2,cy2);ctx.fillStyle=fg;ctx.globalAlpha=.75;ctx.font=fontOf(500,Math.round(30*k));ctx.fillText(`graded ${(s.grader||'PSA')} ${s.grade}${s.popHigher===0?' · none higher':''}`,W/2,cy2+50*k);ctx.restore()}
-  if(d&&d.type==='dots'){[-1,0,1].forEach(i=>{ctx.globalAlpha=i?.35:.9;ctx.fillStyle=fg;ctx.beginPath();ctx.arc(W/2+i*30*k,d.y,(i?7:9)*k,0,7);ctx.fill()});ctx.globalAlpha=1}
-  if(d&&d.type==='top5'){R.forEach((r,i)=>{const s=LY.slots[r.slot],cy=r.y+r.h/2,tx=r.x+r.w+34*k,mw=W-tx-60*k;ctx.textAlign='center';ctx.fillStyle=acc;ctx.font=fontOf(800,Math.round(d.rh*.42));ctx.fillText(String(i+1),r.x-d.rh*.33,cy+d.rh*.15);
-    if(!s)return;ctx.textAlign='left';ctx.fillStyle=fg;let fs=fitText(ctx,s.name||'#'+s.cert,mw,Math.round(d.rh*.16),700);ctx.fillText(s.name||'#'+s.cert,tx,cy-fs*.3);
-    ctx.globalAlpha=.65;fitText(ctx,[s.set,s.num&&'#'+s.num].filter(Boolean).join(' · '),mw,Math.round(d.rh*.095),500);ctx.fillText([s.set,s.num&&'#'+s.num].filter(Boolean).join(' · '),tx,cy+fs*.75);ctx.globalAlpha=1;
-    ctx.fillStyle=acc;ctx.font=fontOf(800,Math.round(d.rh*.13));ctx.fillText([[s.grader||'PSA',s.grade].filter(Boolean).join(' '),popTxt(s)].filter(Boolean).join('  ·  '),tx,cy+fs*2)})}
-  if(d&&d.type==='stats'){const A=slabs,n10=A.filter(s=>/^10/.test(s.grade||'')).length,p1=A.filter(s=>s.pop===1).length,top=A.filter(s=>s.popHigher===0).length,lp=byPop()[0],
-      cards=[[A.length,'slabs'],[n10,'graded 10'],[p1,'pop 1'],[top,'none graded higher']];if(!A.some(s=>s.pop!=null))cards.splice(2,2,[new Set(A.map(s=>s.set).filter(Boolean)).size,'sets'],[A.filter(s=>s.fav).length,'favourites']);
-    const g=d.g,bw=(d.w-g)/2,bh=(d.h-g)/2;cards.forEach(([v,l],i)=>{const bx=d.x+(i%2)*(bw+g),by=d.y+Math.floor(i/2)*(bh+g);ctx.save();ctx.fillStyle=fg==='#ffffff'?'rgba(255,255,255,.08)':'rgba(0,0,0,.06)';ctx.strokeStyle=fg==='#ffffff'?'rgba(255,255,255,.18)':'rgba(0,0,0,.15)';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,bw,bh,24*k):ctx.rect(bx,by,bw,bh);ctx.fill();ctx.stroke();
-      ctx.textAlign='center';ctx.fillStyle=i?fg:acc;ctx.font=fontOf(800,Math.round(Math.min(bh*.5,150*k)));ctx.fillText(String(v),bx+bw/2,by+bh*.56);ctx.globalAlpha=.75;ctx.fillStyle=fg;fitText(ctx,l.toUpperCase(),bw-30*k,Math.round(30*k),600);ctx.fillText(l.toUpperCase(),bx+bw/2,by+bh*.82);ctx.restore()});
-    if(lp){ctx.save();ctx.fillStyle=fg;ctx.globalAlpha=.8;ctx.textAlign='center';fitText(ctx,'Rarest: '+lp.name+' · '+popTxt(lp),W-120*k,Math.round(32*k),600);ctx.fillText('Rarest: '+lp.name+' · '+popTxt(lp),W/2,d.y+d.h+g*1.3);ctx.restore()}}
-  if(d&&d.type==='cover'){const s=LY.slots[0],mt=(title||'SLAB VAULT').toUpperCase();ctx.fillStyle=fg;const fs=fitText(ctx,mt,W-90*k,Math.round(190*k),900);spaced(ctx,mt,W/2,Math.round(H*.035)+fs*.82,LY.font==='wide'?8*k:2*k);
-    ctx.font=fontOf(600,Math.round(26*k));ctx.globalAlpha=.8;ctx.textAlign='left';ctx.fillText(('Collector edition').toUpperCase(),60*k,Math.round(H*.035)+fs*.82+42*k);ctx.textAlign='right';ctx.fillText(new Date().toLocaleDateString('en',{month:'long',year:'numeric'}).toUpperCase(),W-60*k,Math.round(H*.035)+fs*.82+42*k);ctx.globalAlpha=1;
-    if(s){const by=H*(handle?.86:.9);ctx.textAlign='left';ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=18*k;ctx.fillStyle='#fff';
-      ctx.font=fontOf(900,Math.round(120*k));ctx.fillStyle=acc;ctx.fillText(s.grade?(s.grader||'PSA')+' '+s.grade:'',60*k,by-70*k);if(s.pop!=null){ctx.font=fontOf(800,Math.round(40*k));ctx.fillText(popTxt(s).toUpperCase(),60*k,by-190*k)}
-      ctx.fillStyle='#fff';const f2=fitText(ctx,(s.name||'').toUpperCase(),W*.62,Math.round(54*k),800);ctx.fillText((s.name||'').toUpperCase(),60*k,by);
-      ctx.font=fontOf(500,Math.round(f2*.55));ctx.globalAlpha=.85;ctx.fillText([s.set,s.year].filter(Boolean).join(' · '),60*k,by+f2*.85);ctx.globalAlpha=1;ctx.shadowColor='transparent'}}
-  if(handle){ctx.save();ctx.fillStyle=fg;ctx.font=fontOf(600,Math.round(42*k));ctx.globalAlpha=.9;ctx.textAlign='center';ctx.shadowColor=fg==='#ffffff'?'rgba(0,0,0,.7)':'rgba(255,255,255,.7)';ctx.shadowBlur=10*k;ctx.fillText(handle,W/2,H-Math.round(H*.035));ctx.restore()}}
-function lyCtl(){
-  $('#lyFmt').innerHTML=Object.entries(FMT).map(([k,f])=>`<button data-f="${k}" class="chip${k===LY.fmt?' on':''}">${f[2]}</button>`).join('')+'<span class="sep"></span>'+FONTS.map(([k,l])=>`<button data-font="${k}" class="chip${k===LY.font?' on':''}">${l}</button>`).join('');
-  $('#lyTpl').innerHTML=TPL.map(([k,l])=>`<button data-t="${k}" class="chip${k===LY.tpl?' on':''}">${l}</button>`).join('');
-  $('#lyAuto').innerHTML='<span class="sub" style="flex:none">Fill with</span>'+AUTO.map(([k,l])=>`<button data-a="${k}" class="chip">${l}</button>`).join('');
-  $('#lyScene').innerHTML=SCENES.map(([k,l])=>`<button data-s="${k}" class="chip${k===LY.scene?' on':''}">${l}</button>`).join('');
-  $('#lyFx').innerHTML=FX.map(([k,l])=>`<button data-x="${k}" class="chip${LY.fx[k]?' on':''}">${l}</button>`).join('')+'<span class="sep"></span><button data-shuffle="1" class="chip">Shuffle</button>';
-  $('#lyBg').innerHTML=BGS.map(c=>`<button class="sw${c===LY.bg?' on':''}" data-c="${c}" style="background:${c}" aria-label="Background ${c}"></button>`).join('')+`<label class="sw" style="display:flex;align-items:center;justify-content:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)" aria-label="Custom colour"><input type="color" id="lyCol" value="${LY.bg}" style="opacity:0;width:1px;height:1px;padding:0;border:0"></label>`;
-  $('#lyCol').oninput=e=>{LY.bg=e.target.value;saveLy();lyCtl();lyDraw()}}
-function saveLy(){try{localStorage.setItem('slabvault_story',JSON.stringify({bg:LY.bg,fmt:LY.fmt,scene:LY.scene,fx:LY.fx,font:LY.font,handle:$('#lyHandle').value.trim()}))}catch(e){}}
-const chipRow=(sel,fn)=>{$(sel).onclick=e=>{const b=e.target.closest('button');if(!b)return;fn(b.dataset);saveLy();lyCtl();lyDraw()}};
-chipRow('#lyFmt',d=>{if(d.f)LY.fmt=d.f;if(d.font)LY.font=d.font});
-chipRow('#lyTpl',d=>{LY.tpl=d.t;tplDefaults()});
-chipRow('#lyScene',d=>{LY.scene=d.s});
-chipRow('#lyAuto',d=>{if(d.a)autoFill(d.a)});
-chipRow('#lyFx',d=>{if(d.shuffle){LY.seed++;return}LY.fx[d.x]=!LY.fx[d.x];if(d.x==='glow'&&LY.fx.glow)LY.fx.shadow=false;if(d.x==='shadow'&&LY.fx.shadow)LY.fx.glow=false});
-chipRow('#lyBg',d=>{if(d.c)LY.bg=d.c});
-$('#lyTitle').oninput=()=>lyDraw();$('#lyHandle').oninput=()=>{saveLy();lyDraw()};
-lyC.onclick=e=>{const r=lyC.getBoundingClientRect(),x=(e.clientX-r.left)*lyC.width/r.width,y=(e.clientY-r.top)*lyC.height/r.height,R=lyRects().sort((a,b)=>b.z-a.z),q=R.find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);
-  if(!q)return;LY.slot=q.slot;$('#pkQ').value='';drawPick();$('#pick').showModal()};
+  if(LY.tpl==='solo'&&LY.slots[0]&&LY.slots[0].pop!=null){const s=LY.slots[0],q=R[0];ctx.save();ctx.textAlign='center';ctx.fillStyle=acc;ctx.font=fontOf(800,Math.round(64*k));const cy2=q.y+q.h+(LY.fx.refl?q.h*.24:30*k)+60*k;ctx.fillText(s.pop===1?'1 of 1':'1 of '+s.pop,W/2,cy2);ctx.fillStyle=fg;ctx.globalAlpha=.75;ctx.font=fontOf(500,Math.round(30*k));ctx.fillText(`graded ${(s.grader||'PSA')} ${s.grade}${s.popHigher===0?' · none higher':''}`,W/2,cy2+50*k);ctx.restore()}}
+const oneSpot=()=>LY.tpl==='solo'||LY.tpl==='fb';
+function lyCtl(){const n=LY.slots.length;
+  $('#lyTpl').innerHTML=TPL.map(([k,l])=>`<button data-t="${k}" class="chip${k===LY.tpl?' on':''}">${l}</button>`).join('')+(LY.tpl==='pile'?'<span class="sep"></span><button data-shuffle="1" class="chip">Shuffle</button>':'');
+  $('#lyN').textContent=`${n} / ${MAXLY}`;
+  $('#lyHint').textContent=!n?'Tap + Add slabs to start.':oneSpot()?(n>1?'This layout shows the first slab only. Tap it to change it.':'Tap the slab to change it.'):'Tap a slab to change it. Drag it onto another to swap them.';
+  if(!$('#lyStyleP').hidden)drawStyle()}
+function drawStyle(){const c=(a,k,on,l)=>`<button type="button" data-${a}="${k}" class="${on?'on':''}">${l}</button>`;
+  $('#lyStyleB').innerHTML=
+    `<h3>Format</h3><div class="tagbox">${Object.entries(FMT).map(([k,f])=>c('f',k,k===LY.fmt,f[2])).join('')}</div>`
+   +`<h3>Scene</h3><div class="tagbox">${SCENES.map(([k,l])=>c('s',k,k===LY.scene,l)).join('')}</div>`
+   +`<h3>Background</h3><div class="swrow">${BGS.map(v=>`<button type="button" class="sw${v===LY.bg?' on':''}" data-c="${v}" style="background:${v}" aria-label="Background ${v}"></button>`).join('')}<label class="sw" style="display:flex;align-items:center;justify-content:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)" aria-label="Custom colour"><input type="color" id="lyCol" value="${LY.bg}" style="opacity:0;width:1px;height:1px;padding:0;border:0"></label></div>`
+   +`<h3>Effects</h3><div class="tagbox">${FX.map(([k,l])=>c('x',k,LY.fx[k],l)).join('')}</div>`;
+  $('#lyCol').oninput=e=>{LY.bg=e.target.value;saveLy();drawStyle();lyDraw()}}
+function saveLy(){try{localStorage.setItem('slabvault_story',JSON.stringify({bg:LY.bg,fmt:LY.fmt,scene:LY.scene,fx:LY.fx}))}catch(e){}}
+$('#lyTpl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.shuffle)LY.seed++;else LY.tpl=b.dataset.t;lyCtl();lyDraw()};
+$('#lyStyle').onclick=()=>{$('#lyMain').hidden=true;$('#lyStyleP').hidden=false;drawStyle()};
+$('#lyStyleDone').onclick=()=>{$('#lyStyleP').hidden=true;$('#lyMain').hidden=false;lyCtl()};
+$('#lyStyleB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.f)LY.fmt=d.f;else if(d.s)LY.scene=d.s;else if(d.c)LY.bg=d.c;
+  else if(d.x){LY.fx[d.x]=!LY.fx[d.x];if(d.x==='glow'&&LY.fx.glow)LY.fx.shadow=false;if(d.x==='shadow'&&LY.fx.shadow)LY.fx.glow=false}
+  saveLy();drawStyle();lyDraw()};
+
+/* tap a spot = change that slab (or add slabs if it is empty); drag a slab onto another spot = swap them */
+let lyDrag=null;
+function lyHit(e){const r=lyC.getBoundingClientRect(),x=(e.clientX-r.left)*lyC.width/r.width,y=(e.clientY-r.top)*lyC.height/r.height;return lyRects().sort((a,b)=>b.z-a.z).find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h)}
+function lyTarget(q){const t=$('#lyTgt');if(!q){t.hidden=true;return}const r=lyC.getBoundingClientRect(),k=r.width/lyC.width;
+  Object.assign(t.style,{left:r.left+q.x*k+'px',top:r.top+q.y*k+'px',width:q.w*k+'px',height:q.h*k+'px'});t.hidden=false}
+function lyDragEnd(){lyDrag=null;$('#lyGhost').hidden=true;lyTarget(null)}
+lyC.onpointerdown=e=>{const q=lyHit(e);if(!q)return;lyDrag={q,x:e.clientX,y:e.clientY,on:false};try{lyC.setPointerCapture(e.pointerId)}catch(x){}};
+lyC.onpointermove=e=>{const d=lyDrag;if(!d)return;const s=LY.slots[d.q.slot],gh=$('#lyGhost');
+  if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<12||!s||oneSpot())return;d.on=true;gh.src=s.thumb||s.scan;gh.hidden=false}
+  gh.style.transform=`translate(${e.clientX}px,${e.clientY}px)`;const t=lyHit(e);lyTarget(t&&t.slot!==d.q.slot&&t.slot<LY.slots.length?t:null)};
+lyC.onpointerup=e=>{const d=lyDrag;lyDragEnd();if(!d)return;
+  if(!d.on){LY.slot=d.q.slot;if(LY.slots[LY.slot]){$('#pkQ').value='';drawPick();$('#pick').showModal()}else openAdd();return}
+  const t=lyHit(e),a=LY.slots;if(t&&t.slot!==d.q.slot&&t.slot<a.length){[a[d.q.slot],a[t.slot]]=[a[t.slot],a[d.q.slot]];lyDraw()}};
+lyC.onpointercancel=lyDragEnd;
+
+/* change one slab: picking a slab already in the collage swaps the two */
 function drawPick(){const q=$('#pkQ').value.trim().toLowerCase(),a=slabs.filter(s=>s.scan&&(!q||[s.cert,s.name,s.set,s.cat,s.status].join(' ').toLowerCase().includes(q)));
-  $('#pkList').innerHTML=a.length?a.map(s=>`<button data-id="${s.id}"><img loading="lazy" decoding="async" src="${s.thumb||s.scan}" alt=""><span>#${esc(s.cert)}</span></button>`).join(''):'<p class="sub">No scanned slab matches.</p>'}
+  $('#pkList').innerHTML=a.length?a.map(s=>{const i=LY.slots.indexOf(s);return`<button data-id="${s.id}" class="${i===LY.slot?'on':''}"><img loading="lazy" decoding="async" src="${s.thumb||s.scan}" alt="">${i>=0?`<b>${i+1}</b>`:''}<span>#${esc(s.cert)}</span></button>`}).join(''):'<p class="sub">No scanned slab matches.</p>'}
 $('#pkQ').oninput=drawPick;
-$('#pkList').onclick=e=>{const b=e.target.closest('button');if(!b)return;LY.slots[LY.slot]=slabs.find(s=>s.id===b.dataset.id);$('#pick').close();lyDraw()};
-$('#pkNone').onclick=()=>{LY.slots[LY.slot]=null;$('#pick').close();lyDraw()};
+$('#pkList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=slabs.find(x=>x.id===b.dataset.id),a=LY.slots,j=a.indexOf(s);
+  if(j>=0)[a[j],a[LY.slot]]=[a[LY.slot],a[j]];else a[LY.slot]=s;$('#pick').close();lyCtl();lyDraw()};
+$('#pkNone').onclick=()=>{LY.slots.splice(LY.slot,1);$('#pick').close();lyCtl();lyDraw()};
+
+/* add slabs: search + the Browse filter groups (own state, never saved), several at once; applied when the sheet closes */
+const PF={scan:new Set(),status:new Set(),cat:new Set(),tags:new Set(),tagAll:false,fav:false};let laSel=[],laShown=[];
+function openAdd(){laSel=LY.slots.filter(Boolean);$('#laQ').value='';drawAdd();$('#lyAddDlg').showModal()}
+function drawAdd(){const q=$('#laQ').value.trim().toLowerCase(),base=slabs.filter(s=>s.scan);
+  laShown=sortSlabs(base.filter(s=>passIn(PF,s)&&(!q||[s.cert,s.name,s.grade,s.cat,s.set,s.num,s.status,s.grader,(s.tags||[]).map(t=>'#'+t).join(' ')].join(' ').toLowerCase().includes(q))));
+  const fc=(g,v,l)=>`<button type="button" data-g="${g}" data-v="${esc(v)}" class="${(g==='fav'?PF.fav:PF[g].has(v))?'on':''}">${esc(l)}</button>`,
+    has=(f)=>base.some(f),cats=[...new Set(base.map(s=>s.cat).filter(Boolean))],tags=[...new Set(base.flatMap(s=>s.tags||[]))],
+    grp=[has(s=>s.fav)?fc('fav','1','♥ Favourites'):'',STATUSES.every(v=>has(s=>stOf(s)===v))?STATUSES.map(v=>fc('status',v,v)).join(''):'',cats.map(v=>fc('cat',v,v)).join(''),tags.map(v=>fc('tags',v,'#'+v)).join(''),
+      has(s=>isPsaScan(s))&&has(s=>!isPsaScan(s))?fc('scan','psa','PSA scans')+fc('scan','none','Photo / screenshot'):''].filter(Boolean);
+  $('#laFilt').innerHTML=grp.join('<span class="sep"></span>');$('#laFilt').hidden=!grp.length;
+  $('#laCount').textContent=`· ${laSel.length} / ${MAXLY}`;
+  const free=laShown.filter(s=>!laSel.includes(s)).length;$('#laAll').textContent=`+ All shown (${Math.min(free,MAXLY-laSel.length)})`;$('#laAll').disabled=!free||laSel.length>=MAXLY;$('#laClr').disabled=!laSel.length;
+  $('#laList').innerHTML=laShown.length?laShown.map(s=>{const i=laSel.indexOf(s);return`<button data-id="${s.id}" class="${i>=0?'on':''}"><img loading="lazy" decoding="async" src="${s.thumb||s.scan}" alt="">${i>=0?`<b>${i+1}</b>`:''}<span>#${esc(s.cert)}</span></button>`}).join('')
+    :`<p class="sub">${base.length?'No scanned slab matches.':'No slab has a scan yet. Add a front scan in Edit first.'}</p>`}
+$('#laQ').oninput=drawAdd;
+$('#laFilt').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=b.dataset.g,v=b.dataset.v;if(g==='fav')PF.fav=!PF.fav;else PF[g].has(v)?PF[g].delete(v):PF[g].add(v);drawAdd()};
+$('#laList').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=slabs.find(x=>x.id===b.dataset.id),i=laSel.indexOf(s);
+  if(i>=0)laSel.splice(i,1);else if(laSel.length>=MAXLY)return toast(`A collage holds up to ${MAXLY} slabs`);else laSel.push(s);drawAdd()};
+$('#laAll').onclick=()=>{for(const s of laShown)if(laSel.length<MAXLY&&!laSel.includes(s))laSel.push(s);drawAdd()};
+$('#laClr').onclick=()=>{laSel=[];drawAdd()};
+$('#laDone').onclick=()=>$('#lyAddDlg').close();
+$('#lyAddDlg').addEventListener('close',()=>{LY.slots=laSel.slice(0,MAXLY);lyCtl();lyDraw()});
+$('#lyAdd').onclick=openAdd;
 $('#lyClose').onclick=closeOverlay;
 $('#lyExport').onclick=async()=>{if(!LY.slots.some(Boolean))return toast('Add at least one slab first');
   await lyDraw(true);let blob;try{blob=await new Promise((res,rej)=>{try{lyC.toBlob(b=>b?res(b):rej(new Error('empty')),'image/png')}catch(x){rej(x)}})}
