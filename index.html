@@ -62,7 +62,7 @@ dialog::backdrop{background:#000b}
 #vwImg,#vwCan{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;will-change:transform}
 .vtop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 12px 24px;background:linear-gradient(#000d,#0000);z-index:2}
 .vbar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0f1115;border-top:1px solid var(--line);flex:none}
-.vbar button{flex:none}.vbar button[hidden]{display:none}.vbar button.on,.chip.on{border-color:var(--acc);color:var(--acc)}
+.vbar button{flex:none}.vbar button[hidden]{display:none}.vbar button:disabled{opacity:.4}.vbar button.on,.chip.on{border-color:var(--acc);color:var(--acc)}
 .clean .vtop,.clean .vbar,.clean #vwEnh{display:none}
 #vw:not(.tools) .vbar,#vw:not(.tools) #vwEnh{display:none}#vwTools.on{border-color:var(--acc);color:var(--acc)}.vtop button{white-space:nowrap}
 #vwCount{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:12px;color:#fffa;background:#0008;padding:2px 8px;border-radius:10px;z-index:2}
@@ -79,7 +79,7 @@ input[type=range]{padding:0;width:100%;accent-color:var(--acc);border:0;backgrou
 .lyCtl{background:#0f1115;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;flex:none}
 .hrow{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
 .hrow button{flex:none}.lyCtl .chip{padding:7px 11px;font-size:13px}.lyCtl .sw{width:30px;height:30px}
-#lyMain{display:flex;flex-direction:column;gap:8px}#lyMain[hidden],#laFilt[hidden]{display:none}.lyBtns{display:flex;gap:8px}.lyBtns button{flex:1}
+#lyMain{display:flex;flex-direction:column;gap:8px}#lyMain[hidden],#laFilt[hidden]{display:none}.lyBtns{display:flex;gap:8px}.lyBtns button{flex:none;padding:9px 12px}.lyBtns #lyAdd{flex:1}.lyBtns button:disabled{opacity:.4}
 #lyStyleP{max-height:42dvh;overflow-y:auto;margin:-2px 0}.lyStyleH{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#0f1115;padding-bottom:4px}
 #lyStyleB h3,#lyAddDlg h3{font-size:12px;color:var(--mut);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.04em}.swrow{display:flex;flex-wrap:wrap;gap:8px}
 #lyGhost{position:fixed;left:0;top:0;width:72px;margin:-60px 0 0 -36px;opacity:.85;pointer-events:none;z-index:60;border-radius:4px;box-shadow:0 6px 18px #000a}
@@ -203,7 +203,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <div id="eToolRow" class="hrow etools" hidden></div>
     <div id="eSlider" class="erow" hidden><span id="eLbl"></span><input id="eVal" type="range" min="-100" max="100" value="0" aria-labelledby="eLbl"><button type="button" id="eNum" title="Tap to reset">0</button></div>
   </div>
-  <div class="vbar" id="vwBar"><button id="vwFlip">Back side</button><button id="vwAddBack">+ Back scan</button><button id="vwReplace">Replace</button><button id="vwEnhB">Enhance</button><button id="vwSave">Save image</button><button id="vwSaveE" class="pri" hidden>Save edited</button></div>
+  <div class="vbar" id="vwBar"><button id="vwFlip">Back side</button><button id="vwAddBack">+ Back scan</button><button id="vwReplace">Replace</button><button id="vwEnhB">Enhance</button><button id="vwReset" disabled>Reset</button><button id="vwSave">Save image</button><button id="vwSaveE" class="pri" hidden>Save edited</button></div>
 </div>
 
 <div id="ly" class="full" hidden>
@@ -212,7 +212,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
   <div class="lyCtl">
     <div id="lyMain">
       <div class="hrow" id="lyTpl"></div>
-      <div class="lyBtns"><button id="lyAdd">+ Add slabs <span class="sub" id="lyN"></span></button><button id="lyStyle">Style</button></div>
+      <div class="lyBtns"><button id="lyAdd">+ Add slabs <span class="sub" id="lyN"></span></button><button id="lyShuf">Shuffle</button><button id="lyStyle">Style</button></div>
       <div class="sub" id="lyHint"></div>
     </div>
     <div id="lyStyleP" hidden>
@@ -266,7 +266,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.8.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.9.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -718,7 +718,7 @@ function eProcess(img,max,p,out){const iw=img.naturalWidth||img.width,ih=img.nat
   x.putImageData(id,0,0);return out}
 /* preview: a fast pass while a slider moves, a sharper one when it stops; only the latest request runs */
 let eBusy=false,eNext=0,eBefore=false;
-function eShow(fast){$('#vwSaveE').hidden=eNeutral();if(eNeutral()||eBefore){vCan.hidden=true;vImg.style.visibility='';$('#vwEnhB').classList.toggle('on',!eNeutral());return}
+function eShow(fast){$('#vwSaveE').hidden=eNeutral();$('#vwReset').disabled=eNeutral();if(eNeutral()||eBefore){vCan.hidden=true;vImg.style.visibility='';$('#vwEnhB').classList.toggle('on',!eNeutral());return}
   $('#vwEnhB').classList.add('on');eNext=fast?520:1300;if(!eBusy)requestAnimationFrame(eRun)}
 async function eRun(){const max=eNext;if(!max)return;eNext=0;eBusy=true;const src=vwSrc();
   try{const im=await loadImg(src);if(src===vwSrc()&&!eNeutral()&&!eBefore){eProcess(im,max,eParams(),vCan);vCan.hidden=false;vImg.style.visibility='hidden'}}
@@ -748,7 +748,9 @@ $('#eVal').oninput=e=>{const v=+e.target.value;if(E.tab==='looks')E.t=v;else E.a
   if(E.tab!=='looks')$(`#eToolRow [data-tool="${E.tool}"]`).classList.toggle('set',!!v);$('#eReset').disabled=eNeutral();eShow(true)};
 $('#eVal').onchange=()=>eShow();
 $('#eNum').onclick=()=>{if(E.tab==='looks')E.t=100;else E.adj[E.tool]=0;eDraw();eShow()};
-$('#eReset').onclick=()=>{E.look='none';E.t=100;E.adj={};eDraw();eShow()};
+/* Reset (panel or Edit bar) = drop every Enhance change and zoom back out */
+const eResetAll=()=>{E.look='none';E.t=100;E.adj={};eDraw();eShow();vwFit()};
+$('#eReset').onclick=eResetAll;$('#vwReset').onclick=eResetAll;
 /* hold Before to compare with the original */
 const eHold=on=>{eBefore=on;$('#eBefore').classList.toggle('on',on);eShow()};
 $('#eBefore').onpointerdown=e=>{e.preventDefault();eHold(true)};for(const ev of['pointerup','pointerleave','pointercancel'])$('#eBefore').addEventListener(ev,()=>{if(eBefore)eHold(false)});
@@ -756,7 +758,7 @@ $('#eBefore').oncontextmenu=e=>e.preventDefault();
 
 /* ---------- collage (Instagram story / post / square) ---------- */
 /* Auto = even, centered rows for any count; the styled layouts adapt to the number of slabs too. Up to MAXLY slabs. */
-const TPL=[['auto','Auto'],['solo','Spotlight'],['fb','Front + back'],['fan','Fan'],['pile','Pile'],['stack','Deck'],['cascade','Cascade']],MAXLY=16;
+const TPL=[['auto','Auto'],['solo','Spotlight'],['fb','Front + back'],['fan','Fan'],['pile','Pile'],['cascade','Cascade']],MAXLY=16,LYSINGLE=['solo','fb'];
 const SCENES=[['flat','Plain'],['grad','Gradient'],['spot','Spotlight'],['studio','Studio'],['holo','Holo'],['blur','Blur'],['stars','Stars'],['snow','Snow']];
 const FX=[['pop','Pop badge'],['shadow','Shadow'],['refl','Reflection'],['glow','Glow'],['frame','Frame'],['labels','Names']];
 const BGS=['#0f1115','#000000','#ffffff','#f1e9da','#e0b84a','#7a1f2b','#1d3557','#1e4d2b','#3b1f5c','#f4b6c2'];
@@ -798,8 +800,6 @@ function lyRects(){const [W,H]=lyDims(),P=56,g=Math.round(W*.026),t=LY.tpl,x=P,y
     for(let i=0;i<n;i++){const a=(i-mid)*st,r=a*Math.PI/180;box(cx+Rr*Math.sin(r),py-Rr*Math.cos(r),hh,{rot:a,z:100-Math.abs(i-mid)*2,slot:rank.indexOf(i)})}}
   else if(t==='pile'){const counts=autoRows(n,w,h,g),nr=counts.length,mx=Math.max(...counts),hh=Math.min(h*.72,w*.72/AR,h/nr*.92,w/mx/AR*.92);
     counts.forEach((c,j)=>{for(let i=0;i<c;i++)box(x+(i+.5)*w/c+(rand()-.5)*w*.08/mx,y+(j+.5)*h/nr+(rand()-.5)*h*.05/nr,hh,{rot:(rand()-.5)*26})})}
-  else if(t==='stack'){/* slab 1 on top */const hh=Math.min(h*.66,w*.66/AR),sp=Math.max(1,n-1),dx=hh*AR*.44/sp,dy=-hh*.24/sp,o=n>1?sp*.4:0;
-    for(let i=n-1;i>=0;i--)box(cx+(i-o)*dx,cy+(i-o)*dy,hh*(1-.2*i/sp),{slot:i,z:100-i,rot:i*10/sp})}
   else if(t==='cascade'){const hh=Math.min(h*.46,w*.6/AR);if(n===1)box(cx,cy,hh);else{const sx=(w-hh*AR)/(n-1),sy=(h-hh)/(n-1);for(let i=0;i<n;i++)box(x+hh*AR/2+i*sx,y+hh/2+i*sy,hh,{rot:-4+i*8/(n-1)})}}
   else rows(autoRows(n,w,h,g),y,h);
   return R}
@@ -848,10 +848,12 @@ async function lyDraw(exp){const my=++lyBusy,ctx=lyC.getContext('2d'),R=lyRects(
   if(d&&d.type==='fb'){ctx.fillStyle=fg;ctx.globalAlpha=.75;ctx.font=fontOf(600,Math.round(34*k));const q=R[0],q2=R[1];ctx.textAlign='center';ctx.fillText('FRONT',q.x+q.w/2,d.y);ctx.fillText('BACK',q2.x+q2.w/2,d.y);ctx.globalAlpha=1}
   if(LY.tpl==='solo'&&LY.slots[0]&&LY.slots[0].pop!=null){const s=LY.slots[0],q=R[0];ctx.save();ctx.textAlign='center';ctx.fillStyle=acc;ctx.font=fontOf(800,Math.round(64*k));const cy2=q.y+q.h+(LY.fx.refl?q.h*.24:30*k)+60*k;ctx.fillText(s.pop===1?'1 of 1':'1 of '+s.pop,W/2,cy2);ctx.fillStyle=fg;ctx.globalAlpha=.75;ctx.font=fontOf(500,Math.round(30*k));ctx.fillText(`graded ${(s.grader||'PSA')} ${s.grade}${s.popHigher===0?' · none higher':''}`,W/2,cy2+50*k);ctx.restore()}}
 const oneSpot=()=>LY.tpl==='solo'||LY.tpl==='fb';
-function lyCtl(){const n=LY.slots.length;
-  $('#lyTpl').innerHTML=TPL.map(([k,l])=>`<button data-t="${k}" class="chip${k===LY.tpl?' on':''}">${l}</button>`).join('')+(LY.tpl==='pile'?'<span class="sep"></span><button data-shuffle="1" class="chip">Shuffle</button>':'');
+/* Spotlight and Front + back show one slab, so they are offered only when the collage has one (or none yet) */
+function lyCtl(){const n=LY.slots.length;if(n>1&&LYSINGLE.includes(LY.tpl))LY.tpl='auto';
+  $('#lyTpl').innerHTML=TPL.filter(([k])=>n<2||!LYSINGLE.includes(k)).map(([k,l])=>`<button data-t="${k}" class="chip${k===LY.tpl?' on':''}">${l}</button>`).join('');
+  $('#lyShuf').disabled=n<2;
   $('#lyN').textContent=`${n} / ${MAXLY}`;
-  $('#lyHint').textContent=!n?'Tap + Add slabs to start.':oneSpot()?(n>1?'This layout shows the first slab only. Tap it to change it.':'Tap the slab to change it.'):'Tap a slab to change it. Drag it onto another to swap them.';
+  $('#lyHint').textContent=!n?'Tap + Add slabs to start.':oneSpot()?'Tap the slab to change it.':'Tap a slab to change it. Drag it onto another to swap them.';
   if(!$('#lyStyleP').hidden)drawStyle()}
 function drawStyle(){const c=(a,k,on,l)=>`<button type="button" data-${a}="${k}" class="${on?'on':''}">${l}</button>`;
   $('#lyStyleB').innerHTML=
@@ -861,7 +863,9 @@ function drawStyle(){const c=(a,k,on,l)=>`<button type="button" data-${a}="${k}"
    +`<h3>Effects</h3><div class="tagbox">${FX.map(([k,l])=>c('x',k,LY.fx[k],l)).join('')}</div>`;
   $('#lyCol').oninput=e=>{LY.bg=e.target.value;saveLy();drawStyle();lyDraw()}}
 function saveLy(){try{localStorage.setItem('slabvault_story',JSON.stringify({bg:LY.bg,fmt:LY.fmt,scene:LY.scene,fx:LY.fx}))}catch(e){}}
-$('#lyTpl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.shuffle)LY.seed++;else LY.tpl=b.dataset.t;lyCtl();lyDraw()};
+$('#lyTpl').onclick=e=>{const b=e.target.closest('button');if(!b)return;LY.tpl=b.dataset.t;lyCtl();lyDraw()};
+/* Shuffle: new random order of the slabs (and new scatter for Pile) */
+$('#lyShuf').onclick=()=>{const a=LY.slots;if(a.length<2)return;const o=a.slice();do{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}while(a.every((s,i)=>s===o[i]));LY.seed++;lyDraw()};
 $('#lyStyle').onclick=()=>{$('#lyMain').hidden=true;$('#lyStyleP').hidden=false;drawStyle()};
 $('#lyStyleDone').onclick=()=>{$('#lyStyleP').hidden=true;$('#lyMain').hidden=false;lyCtl()};
 $('#lyStyleB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;

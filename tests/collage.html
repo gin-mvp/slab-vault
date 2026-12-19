@@ -24,7 +24,7 @@
       ok('no title, @handle or font controls',!document.getElementById('lyTitle')&&!document.getElementById('lyHandle')&&!/Serif|Mono/.test(ly.textContent));
       ok('no preset row',!document.getElementById('lyAuto')&&!/Lowest pop|Pop 1s/.test(ly.textContent));
       const tpls=[...document.querySelectorAll('#lyTpl button[data-t]')].map(b=>b.textContent).join(',');
-      ok('layouts: '+tpls,tpls==='Auto,Spotlight,Front + back,Fan,Pile,Deck,Cascade');
+      ok('several slabs: no Spotlight, Front + back or Deck ('+tpls+')',tpls==='Auto,Fan,Pile,Cascade');
       ok('5 slabs → rows 3+2 (got '+rowsOf(lyRects())+')',rowsOf(lyRects())==='3+2');
       const want={1:'1',2:'1+1',3:'2+1',4:'2+2',5:'3+2',6:'2+2+2',7:'3+2+2',8:'3+3+2',9:'3+3+3',16:'4+4+4+4'};
       const got=Object.keys(want).map(n=>{LY.slots=S.slice(0,+n);return n+':'+rowsOf(lyRects())});
@@ -34,12 +34,19 @@
       ok('auto: rows centred',Math.abs((R5[0].x+R5[2].x+R5[2].w)/2-W/2)<1&&Math.abs((R5[3].x+R5[4].x+R5[4].w)/2-W/2)<1);
 
       /* styled layouts adapt to the count */
-      for(const t of['fan','pile','stack','cascade']){LY.tpl=t;const c=[1,2,3,7,16].map(n=>{LY.slots=S.slice(0,n);const q=lyRects();return q.length===n&&new Set(q.map(r=>r.slot)).size===n&&q.every(r=>r.x>-W*.2&&r.x+r.w<W*1.2&&r.y>-H*.1&&r.y+r.h<H*1.1)});
+      for(const t of['fan','pile','cascade']){LY.tpl=t;const c=[1,2,3,7,16].map(n=>{LY.slots=S.slice(0,n);const q=lyRects();return q.length===n&&new Set(q.map(r=>r.slot)).size===n&&q.every(r=>r.x>-W*.2&&r.x+r.w<W*1.2&&r.y>-H*.1&&r.y+r.h<H*1.1)});
         ok(t+' adapts to 1, 2, 3, 7, 16 slabs',c.every(Boolean))}
       LY.tpl='fan';LY.slots=S.slice(0,7);let q=lyRects();ok('fan: slab 1 in the middle and on top',q.find(r=>r.slot===0).z===Math.max(...q.map(r=>r.z))&&q.find(r=>r.slot===0).rot===0);
-      LY.tpl='stack';q=lyRects();ok('deck: slab 1 on top',q.find(r=>r.slot===0).z===Math.max(...q.map(r=>r.z)));
       LY.tpl='solo';ok('spotlight: one spot',lyRects().length===1);LY.tpl='fb';ok('front + back: two spots, same slab',lyRects().length===2&&lyRects().every(r=>r.slot===0));
+      LY.tpl='auto';LY.slots=S.slice(0,1);lyCtl();const t1=[...document.querySelectorAll('#lyTpl button[data-t]')].map(b=>b.textContent).join(',');
+      ok('one slab: Spotlight and Front + back offered ('+t1+')',t1==='Auto,Spotlight,Front + back,Fan,Pile,Cascade');
+      ok('Shuffle off with one slab',lyShuf.disabled);
+      LY.tpl='solo';LY.slots=S.slice(0,3);lyCtl();ok('adding slabs leaves Spotlight for Auto',LY.tpl==='auto'&&!document.querySelector('#lyTpl [data-t="solo"]'));
+      ok('no Shuffle chip in the layout row',!document.querySelector('#lyTpl [data-shuffle]'));
       LY.tpl='auto';LY.slots=S.slice(0,5);lyCtl();await lyDraw();
+      const o5=LY.slots.slice(),sd=LY.seed;lyShuf.click();ok('Shuffle changes the order, same slabs',!LY.slots.every((s,i)=>s===o5[i])&&LY.slots.length===5&&o5.every(s=>LY.slots.includes(s))&&LY.seed===sd+1);
+      LY.slots=o5.slice();
+      const bb=[lyAdd,lyShuf,lyStyle].map(b=>b.getBoundingClientRect());ok('Shuffle and Style are small, beside Add slabs',bb[1].width<bb[0].width/1.5&&bb[2].width<bb[0].width/1.5&&Math.abs(bb[1].top-bb[2].top)<2&&bb[1].left>bb[0].left);
 
       /* drag to swap, tap to change */
       const [a,b]=[S[0],S[4]],R1=lyRects(),p0=at(R1[0]),p4=at(R1[4]);

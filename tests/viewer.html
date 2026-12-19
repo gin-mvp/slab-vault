@@ -20,7 +20,7 @@
       ok('Edit unfolds the tools',shown(vwBar)&&vwTools.classList.contains('on')&&vwTools.getAttribute('aria-expanded')==='true');
       ok('stage shrinks to make room',vwStage.offsetHeight<h0);
       const bar=[...vwBar.querySelectorAll('button')].map(b=>b.textContent).join(',');
-      ok('bar has no Zoom, Rotate, Tilt or Reset ('+bar+')',!/Zoom|Rotate|Tilt|Reset/.test(bar)&&/Enhance/.test(bar)&&/Save image/.test(bar));
+      ok('bar has no Zoom, Rotate or Tilt, has Reset ('+bar+')',!/Zoom|Rotate|Tilt/.test(bar)&&/Reset/.test(bar)&&/Enhance/.test(bar)&&/Save image/.test(bar));
       ok('no tilt glare left',!document.getElementById('vwGlare')&&!document.getElementById('vwTiltB'));
 
       /* Looks */
@@ -64,7 +64,8 @@
       ok('Save edited shows while an edit is on',!vwSaveE.hidden&&shown(vwSaveE)&&shown(vwSave));
       vwSaveE.click();await until(()=>saved);ok('Save edited = enhanced JPEG ('+(saved&&saved[0].name)+')',saved&&/-enhanced\.jpg$/.test(saved[0].name)&&saved[0].type==='image/jpeg'&&saved[0].size>500);
       saved=null;vwSave.click();await until(()=>saved);ok('Save image = the normal scan, edit kept ('+(saved&&saved[0].name)+')',saved&&!/-enhanced/.test(saved[0].name)&&!eNeutral()&&!vwCan.hidden);
-      eReset.click();await wait(50);ok('Reset clears everything and hides Save edited',eNeutral()&&vwCan.hidden&&!vwEnhB.classList.contains('on')&&vwSaveE.hidden);
+      ok('Edit bar Reset is on while an edit is on',!vwReset.disabled);
+      zoomAt({x:50,y:50},3);vwReset.click();await wait(50);ok('Edit bar Reset clears every change and zooms out',eNeutral()&&vwCan.hidden&&!vwEnhB.classList.contains('on')&&vwSaveE.hidden&&V.s===1&&vwReset.disabled);
       window.dlFiles=old;
       /* swipe keeps the look; back side too */
       eLooks.hidden=false;document.querySelector('#eTabs [data-tab="looks"]').click();eLooks.querySelector('[data-look="vivid"]').click();vwStep(1);await until(()=>!vwCan.hidden);
