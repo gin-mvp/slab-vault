@@ -10,6 +10,7 @@
 <style>
 :root{--bg:#0f1115;--card:#181b22;--line:#2a2f3a;--tx:#e8eaf0;--mut:#8b93a5;--acc:#e0b84a;--red:#e06a5a;--grn:#5ac48a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}html:has(dialog[open]){overflow:hidden}
 body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 header{background:var(--bg);border-bottom:1px solid var(--line);padding:8px 12px}
 h1{font-size:17px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
@@ -38,12 +39,12 @@ button.dan{border-color:var(--red);color:var(--red)}
 .empty{grid-column:1/-1;padding:40px 16px;text-align:center;color:var(--mut)}
 .fab{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%);z-index:6}
 .fab button{padding:13px}.fab .pri{flex:1;font-size:16px}.fab .main{flex:1;font-size:17px;font-weight:700;background:#f2f3f5;color:#111;border-color:#f2f3f5}
-#fabMain{left:auto;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));padding:0;background:none}
+#fabMain{left:auto;right:16px;z-index:30;bottom:calc(16px + env(safe-area-inset-bottom));padding:0;background:none}
 #fabMain .main{flex:none;height:52px;padding:0 22px;border-radius:26px;font-size:17px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px #000a}
 .pastebox{min-height:64px;border:1px dashed #4a5161;border-radius:10px;padding:10px 12px;color:var(--mut);font-size:14px;overflow:hidden;max-height:120px}
 .pastebox.ok{border-style:solid;border-color:var(--grn);color:var(--grn)}
 #crop canvas{width:100%;touch-action:none;display:block;background:#000;border-radius:8px}
-dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:0;width:min(520px,96vw);max-height:94vh}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:0;width:min(520px,96vw);max-height:94vh;overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#000b}
 .dh{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1}
 .dh h2{font-size:16px;margin:0}
@@ -126,7 +127,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
   <div class="dh"><h2>Filter <span class="sub" id="filtCount"></span></h2><span style="display:flex;gap:6px"><button type="button" id="filtClear">Clear all</button><button type="button" data-close>✕</button></span></div>
   <div class="db" id="filtBody"></div>
 </dialog>
-<div class="fab" id="fabSel" style="display:none"><span id="selCount">0</span><button class="pri" id="tagSelBtn">Category</button><button id="statSelBtn">Status</button><button id="tagzSelBtn">Tags</button><button id="storySel">Collage</button><button id="saveSel">Save images</button><button id="delSel" class="dan">Delete</button><button id="selAll">All</button><button id="selDone">Done</button></div>
+<div class="fab" id="fabSel" style="display:none"><span id="selCount">0</span><button class="pri" id="storySel">Collage</button><button class="pri" id="saveSel">Save images</button><button id="tagSelBtn">Category</button><button id="statSelBtn">Status</button><button id="tagzSelBtn">Tags</button><button id="delSel" class="dan">Delete</button><button id="selAll">All</button><button id="selDone">Done</button></div>
 <dialog id="bulkTg">
   <div class="dh"><h2 id="btTitle">Tags</h2><button type="button" data-close>✕</button></div>
   <div class="db"><p class="sub" style="white-space:normal;margin:0">Tap a tag to add it to all selected slabs. A highlighted tag is already on all of them: tap to remove it.</p><div class="tagbox" id="btList"></div></div>
@@ -244,7 +245,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.5.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.5.1</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -340,8 +341,9 @@ function render(){
   const a=sortSlabs(searched().filter(s=>passes(s)));
   drawBar(a.length);if($('#filtDlg').open)drawFilt();
   render.visible=a;L._dg=null;
-  L.innerHTML=a.length?a.map(s=>cardHTML(s)).join('')
-    :`<div class="empty">${slabs.length?'Nothing matches. <button type="button" data-clearall="1">Clear filters</button>':'No slabs yet.<br><br>Tap + Cert to add one, or ☰ → Update from CSV to load your list.'}</div>`;
+  if(a.length){const keep=new Set(slabs.map(s=>s.id));for(const id of CARDS.keys())if(!keep.has(id))CARDS.delete(id);
+    return L.replaceChildren(...a.map(cardEl))}
+  L.innerHTML=`<div class="empty">${slabs.length?'Nothing matches. <button type="button" data-clearall="1">Clear filters</button>':'No slabs yet.<br><br>Tap + Cert to add one, or ☰ → Update from CSV to load your list.'}</div>`;
 }
 function drawSort(){$('#sortList').innerHTML=SORTS.map(([k,l,d1,d2])=>`<button type="button" data-k="${k}" class="${k===sortK?'on':''}"><span>${l}</span><span>${k===sortK?(sortRev?d2:d1):''}</span></button>`).join('')}
 function drawFilt(){const base=searched(),cnt=(g,v)=>base.filter(s=>passes(s,g)&&(g==='tags'?(s.tags||[]).includes(v):g==='fav'?s.fav:FG[g](s,v))).length;
@@ -357,8 +359,11 @@ function drawFilt(){const base=searched(),cnt=(g,v)=>base.filter(s=>passes(s,g)&
    +`<button type="button" id="dupOpen">Show duplicates (${dupGroups().length} group(s))</button>`}
 function toggleF(g,v){if(g==='fav')F.fav=!F.fav;else if(g==='dup')dupF=false;else F[g].has(v)?F[g].delete(v):F[g].add(v)}
 function clearF(){for(const g of['scan','status','cat','tags'])F[g].clear();F.fav=false;F.tagAll=false;dupF=false}
+const CARDS=new Map();/* reuse card elements so images are not decoded again on every redraw */
+function cardEl(s){const h=cardHTML(s),c=CARDS.get(s.id);if(c&&c.h===h)return c.el;
+  const t=document.createElement('template');t.innerHTML=h;const el=t.content.firstElementChild;CARDS.set(s.id,{h,el});return el}
 function cardHTML(s,badge){const gr=s.grader||(s.cert.length===10?'CGC':'PSA');
-  return `<div class="c${sel.has(s.id)?' sel':''}" data-id="${s.id}"><span class="ck">${sel.has(s.id)?'✓':''}</span>${badge||''}${!badge&&s.isNew?'<span class="stb keep" style="left:6px;right:auto;top:auto;bottom:6px">NEW</span>':''}${!badge&&s.status&&s.status!=='Collection'?`<span class="stb">${s.status.toUpperCase()}</span>`:''}<div class="th">${s.scan?`<img loading="lazy" src="${s.thumb||s.scan}" alt="">`:`<button class="addscan" data-add="${s.id}">+ Add scan</button>`}<button class="fav${s.fav?' on':''}" data-fav="${s.id}" aria-label="${s.fav?'Remove from':'Add to'} favourites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></button></div>
+  return `<div class="c${sel.has(s.id)?' sel':''}" data-id="${s.id}"><span class="ck">${sel.has(s.id)?'✓':''}</span>${badge||''}${!badge&&s.isNew?'<span class="stb keep" style="left:6px;right:auto;top:auto;bottom:6px">NEW</span>':''}${!badge&&s.status&&s.status!=='Collection'?`<span class="stb">${s.status.toUpperCase()}</span>`:''}<div class="th">${s.scan?`<img loading="lazy" decoding="async" src="${s.thumb||s.scan}" alt="">`:`<button class="addscan" data-add="${s.id}">+ Add scan</button>`}<button class="fav${s.fav?' on':''}" data-fav="${s.id}" aria-label="${s.fav?'Remove from':'Add to'} favourites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></button></div>
     <div class="ci"><div class="cert">#${esc(s.cert)}</div><div class="sub">${esc([s.name&&(s.name+(s.num?' #'+s.num:'')),s.grade&&(gr+' '+s.grade),s.pop!=null&&('Pop '+s.pop+(s.popHigher===0?' top':''))].filter(Boolean).join(' · '))||'&nbsp;'}</div>${s.set?`<div class="sub">${esc(s.set)}</div>`:''}${s.cat?`<span class="tg">${esc(s.cat)}</span>`:''}${(s.tags||[]).map(t=>`<span class="tg tt">#${esc(t)}</span>`).join('')}</div></div>`}
 
 /* ---------- duplicates: same card (+ same version) ---------- */
@@ -811,7 +816,7 @@ $('#lyTitle').oninput=()=>lyDraw();$('#lyHandle').oninput=()=>{saveLy();lyDraw()
 lyC.onclick=e=>{const r=lyC.getBoundingClientRect(),x=(e.clientX-r.left)*lyC.width/r.width,y=(e.clientY-r.top)*lyC.height/r.height,R=lyRects().sort((a,b)=>b.z-a.z),q=R.find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);
   if(!q)return;LY.slot=q.slot;$('#pkQ').value='';drawPick();$('#pick').showModal()};
 function drawPick(){const q=$('#pkQ').value.trim().toLowerCase(),a=slabs.filter(s=>s.scan&&(!q||[s.cert,s.name,s.set,s.cat,s.status].join(' ').toLowerCase().includes(q)));
-  $('#pkList').innerHTML=a.length?a.map(s=>`<button data-id="${s.id}"><img loading="lazy" src="${s.thumb||s.scan}" alt=""><span>#${esc(s.cert)}</span></button>`).join(''):'<p class="sub">No scanned slab matches.</p>'}
+  $('#pkList').innerHTML=a.length?a.map(s=>`<button data-id="${s.id}"><img loading="lazy" decoding="async" src="${s.thumb||s.scan}" alt=""><span>#${esc(s.cert)}</span></button>`).join(''):'<p class="sub">No scanned slab matches.</p>'}
 $('#pkQ').oninput=drawPick;
 $('#pkList').onclick=e=>{const b=e.target.closest('button');if(!b)return;LY.slots[LY.slot]=slabs.find(s=>s.id===b.dataset.id);$('#pick').close();lyDraw()};
 $('#pkNone').onclick=()=>{LY.slots[LY.slot]=null;$('#pick').close();lyDraw()};
