@@ -74,6 +74,8 @@ input[type=range]{padding:0;width:100%;accent-color:var(--acc);border:0;backgrou
 .menu{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .menu h3{font-size:12px;color:var(--mut);margin:8px 0 0;text-transform:uppercase;letter-spacing:.04em}
 .menu p{margin:0;font-size:13px;color:var(--mut)}
+.qbtn{width:24px;height:24px;padding:0;border-radius:50%;font-size:13px;font-weight:700;line-height:1;flex:none}
+.about p{margin:0;font-size:14px;line-height:1.45}.about b{color:var(--tx)}.about h3{font-size:12px;color:var(--mut);margin:6px 0 0;text-transform:uppercase;letter-spacing:.04em}
 .warn{background:#3a1d18;color:#ffb4a8;padding:8px 12px;font-size:13px;display:none}
 .cats{display:flex;gap:6px;overflow-x:auto;margin-top:6px;scrollbar-width:none}
 .cats::-webkit-scrollbar{display:none}
@@ -103,7 +105,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
 <body>
 <div class="warn" id="warn"></div>
 <header>
-  <h1><span>Slab Vault</span><span><button id="selBtn">Select</button> <button id="menuBtn" aria-label="Menu">☰</button></span></h1>
+  <h1><span style="display:flex;align-items:center;gap:8px">Slab Vault<button type="button" id="aboutBtn" class="qbtn" aria-label="Where is my data?">?</button></span><span><button id="selBtn">Select</button> <button id="menuBtn" aria-label="Menu">☰</button></span></h1>
   <div class="tabs">
     <button data-tab="all" class="on"><span>Slabs</span><b id="nAll">0</b></button>
     <button data-tab="scanned"><span>PSA scans</span><b id="nScan">0</b></button>
@@ -201,10 +203,25 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
   <div class="db"><input type="search" id="pkQ" placeholder="Search cert #, card, set…"><button id="pkNone">Empty this spot</button><div id="pkList"></div></div>
 </dialog>
 
+<dialog id="about">
+  <div class="dh"><h2>Where is my data?</h2><button type="button" data-close>✕</button></div>
+  <div class="db about">
+    <p>Slab Vault is a public web page: anyone with the link can open it, and its code is public. <b>The code contains no slabs.</b> Anyone who opens the link starts with an empty vault.</p>
+    <h3>Your slabs stay in this browser</h3>
+    <p>Your slabs, scans, tags and settings are saved <b>inside this browser, on this device</b>. There is no account, no server and no cloud copy. Nothing is uploaded.</p>
+    <p>So each device, and each browser on the same device, has its <b>own separate vault</b>. Slabs saved on your phone don't appear on your laptop, and nobody else can see them.</p>
+    <h3>Moving your collection</h3>
+    <p>☰ → <b>Save backup file</b> (everything, scans included), then ☰ → <b>Restore backup</b> on the other device. Or <b>Download CSV</b> / <b>Update from CSV</b> for the details only, without images.</p>
+    <h3>Don't lose it</h3>
+    <p>Clearing this site's data, clearing the browser's storage, or uninstalling the browser deletes the vault. Private/incognito windows don't keep it at all. Save a backup regularly.</p>
+    <h3>The only internet use</h3>
+    <p>When you download PSA scans, the app fetches the pictures from PSA's image server (or the images.weserv.nl image proxy). Only the picture address is sent, never your list.</p>
+  </div>
+</dialog>
 <dialog id="menu">
   <div class="dh"><h2>Menu</h2><button type="button" data-close>✕</button></div>
   <div class="menu">
-    <h3 style="display:flex;align-items:center;gap:8px">Spreadsheet (CSV)<button type="button" id="csvHelpBtn" aria-label="What do these buttons do?" aria-expanded="false" style="width:24px;height:24px;padding:0;border-radius:50%;font-size:13px;font-weight:700;line-height:1">?</button></h3>
+    <h3 style="display:flex;align-items:center;gap:8px">Spreadsheet (CSV)<button type="button" id="csvHelpBtn" class="qbtn" aria-label="What do these buttons do?" aria-expanded="false">?</button></h3>
     <div class="btns"><button class="pri" id="csvOut">Download CSV</button><button class="pri" id="csvAdd">Update from CSV</button></div>
     <p id="csvHelp" hidden>Download = your full list: certs, names, sets, grades, categories, status, tags and PSA scan links. Open it in LibreOffice or send it to Claude. Update = load a CSV back: adds new slabs and fills in details, never removes anything. If it brings PSA scan links, the app offers to download those scans.</p>
     <h3>Share</h3>
@@ -219,7 +236,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.2.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.3.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -485,6 +502,7 @@ $('#rsBtn').onclick=async()=>{
   await write('slabs',slabs,[],true);await write('queue',[],[],true);$('#menu').close();render();toast('Restored '+slabs.length+' slabs');
 };
 $('#menuBtn').onclick=()=>{$('#menu').showModal()};
+$('#aboutBtn').onclick=()=>{$('#about').showModal()};
 $('#csvHelpBtn').onclick=()=>{const p=$('#csvHelp'),open=p.hidden;p.hidden=!open;$('#csvHelpBtn').setAttribute('aria-expanded',open)};
 $('#wipe').onclick=async()=>{if(!confirm('Delete ALL slabs and scans on this device?')||!confirm('Really delete everything?'))return;
   slabs=[];await write('slabs',[],[],true);await write('queue',[],[],true);$('#menu').close();render()};
