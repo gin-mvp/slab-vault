@@ -221,15 +221,9 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
 <dialog id="menu">
   <div class="dh"><h2>Menu</h2><button type="button" data-close>✕</button></div>
   <div class="menu">
-    <h3>Spreadsheet (CSV)</h3>
+    <h3 style="display:flex;align-items:center;gap:8px">Spreadsheet (CSV)<button type="button" id="csvHelpBtn" aria-label="What do these buttons do?" aria-expanded="false" style="width:24px;height:24px;padding:0;border-radius:50%;font-size:13px;font-weight:700;line-height:1">?</button></h3>
     <div class="btns"><button class="pri" id="csvOut">Download CSV</button><button class="pri" id="csvAdd">Update from CSV</button></div>
-    <p>Download = your full list: certs, names, sets, grades, categories, status, tags and PSA scan links. Open it in LibreOffice or send it to Claude. Update = load a CSV back: adds new slabs and fills in details, never removes anything. If it brings PSA scan links, the app offers to download those scans.</p>
-    <h3>Add slabs</h3>
-    <button id="addPhotos">Add from photos / screenshots</button>
-    <p>Select any number of slab photos or screenshots. A photo whose file name contains a cert # is attached to that slab; the others go to “To match”.</p>
-    <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut)"><input type="checkbox" id="autoNew" style="width:auto"> Create new slabs automatically for unknown certs</label>
-    <textarea id="paste" rows="3" placeholder="Paste/type several cert #s (one per line or comma-separated)"></textarea>
-    <button id="pasteBtn">Add these certs</button>
+    <p id="csvHelp" hidden>Download = your full list: certs, names, sets, grades, categories, status, tags and PSA scan links. Open it in LibreOffice or send it to Claude. Update = load a CSV back: adds new slabs and fills in details, never removes anything. If it brings PSA scan links, the app offers to download those scans.</p>
     <h3>Share</h3>
     <button id="storyBtn">Collage</button>
     <h3>Scans</h3>
@@ -242,7 +236,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v2</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -297,8 +291,6 @@ function prep(img){const box=trimBox(img),c=toCanvas(img,2400,box);return{url:c.
 function setScan(s,p,side){if(side==='back'){s.back=p.url;return}s.scan=p.url;s.thumb=p.thumb;s.scanHash=hash(p.url)}
 
 const autoNew=()=>{try{return localStorage.getItem('slabvault_autonew')!=='0'}catch(e){return true}};
-$('#autoNew').onchange=e=>{try{localStorage.setItem('slabvault_autonew',e.target.checked?'1':'0')}catch(x){}};
-$('#addPhotos').onclick=()=>{$('#menu').close();$('#scanIn').value='';$('#scanIn').click()};
 const tcase=v=>v.toLowerCase().replace(/(^|[\s\-(/])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/'S\b/g,"'s").replace(/\bEx\b/g,'ex');
 
 /* ---------- render ---------- */
@@ -549,12 +541,8 @@ $('#rsBtn').onclick=async()=>{
   slabs=d.slabs.map(s=>Object.assign(blank(s.cert),s,{scan:s.scan||(s.imgs&&s.imgs[0])||null}));queue=d.queue||[];
   await write('slabs',slabs,[],true);await write('queue',queue,[],true);$('#menu').close();render();toast('Restored '+slabs.length+' slabs');
 };
-$('#pasteBtn').onclick=async()=>{
-  const cs=[...new Set(($('#paste').value.match(/\d[\d\s-]{4,}\d/g)||[]).map(certOf).filter(okCert))],ch=[];let skip=0;
-  for(const c of cs){if(byCert(c)){skip++;continue}const s=blank(c);slabs.push(s);ch.push(s)}
-  await write('slabs',ch);$('#paste').value='';$('#menu').close();render();toast(`${ch.length} added${skip?` · ${skip} already there`:''}`);
-};
-$('#menuBtn').onclick=()=>{$('#autoNew').checked=autoNew();$('#menu').showModal()};
+$('#menuBtn').onclick=()=>{$('#menu').showModal()};
+$('#csvHelpBtn').onclick=()=>{const p=$('#csvHelp'),open=p.hidden;p.hidden=!open;$('#csvHelpBtn').setAttribute('aria-expanded',open)};
 $('#wipe').onclick=async()=>{if(!confirm('Delete ALL slabs and scans on this device?')||!confirm('Really delete everything?'))return;
   slabs=[];queue=[];await write('slabs',[],[],true);await write('queue',[],[],true);$('#menu').close();render()};
 
