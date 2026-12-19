@@ -65,6 +65,7 @@ dialog::backdrop{background:#000b}
 .vbar{display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0f1115;border-top:1px solid var(--line);overflow-x:auto;flex:none}
 .vbar button{flex:none}.vbar button.on,.chip.on{border-color:var(--acc);color:var(--acc)}
 .clean .vtop,.clean .vbar,.clean #vwEnh{display:none}
+#vw:not(.tools) .vbar,#vw:not(.tools) #vwEnh{display:none}#vwTools.on{border-color:var(--acc);color:var(--acc)}.vtop button{white-space:nowrap}
 #vwCount{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:12px;color:#fffa;background:#0008;padding:2px 8px;border-radius:10px;z-index:2}
 #vwEnh{background:#0f1115;padding:10px 12px 4px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;font-size:13px;color:var(--mut);flex:none}
 #vwEnh[hidden],#vwEnh.off{display:none}
@@ -190,7 +191,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
 <div id="vw" class="full" hidden>
   <div id="vwStage"><div id="vwRot"><img id="vwImg" alt="" draggable="false"><div id="vwGlare"></div></div>
     <div class="vtop"><div style="min-width:0"><div class="cert" id="vwCert"></div><div class="sub" id="vwSub"></div></div>
-      <div style="display:flex;gap:6px;flex:none"><button id="vwFav" class="fav" style="position:static;width:42px;height:42px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></button><button id="vwEdit">Edit</button><button id="vwClose" aria-label="Close">✕</button></div></div>
+      <div style="display:flex;gap:6px;flex:none"><button id="vwFav" class="fav" style="position:static;width:42px;height:42px"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></button><button id="vwEdit">Edit Slab</button><button id="vwTools" aria-expanded="false" aria-controls="vwBar">Edit</button><button id="vwClose" aria-label="Close">✕</button></div></div>
     <div id="vwCount"></div>
   </div>
   <div id="vwEnh" class="off">
@@ -199,7 +200,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <label for="eS">Colour</label><input id="eS" type="range" min="0" max="300" value="100">
     <span></span><div class="hrow" style="padding-bottom:6px"><button id="eHolo">Holo boost</button><button id="eGray">B&amp;W detail</button><button id="eReset">Reset</button></div>
   </div>
-  <div class="vbar"><button id="vwFlip">Back side</button><button id="vwAddBack">+ Back scan</button><button id="vwReplace">Replace</button><button id="vwZoom">Zoom</button><button id="vwRotB">Rotate</button><button id="vwEnhB">Enhance</button><button id="vwTiltB">Tilt</button><button id="vwFit">Reset</button><button id="vwSave">Save image</button></div>
+  <div class="vbar" id="vwBar"><button id="vwFlip">Back side</button><button id="vwAddBack">+ Back scan</button><button id="vwReplace">Replace</button><button id="vwZoom">Zoom</button><button id="vwRotB">Rotate</button><button id="vwEnhB">Enhance</button><button id="vwTiltB">Tilt</button><button id="vwFit">Reset</button><button id="vwSave">Save image</button></div>
 </div>
 
 <div id="ly" class="full" hidden>
@@ -262,7 +263,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.6.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.7.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -597,7 +598,7 @@ window.addEventListener('popstate',()=>{if(!overlay)return;$('#'+overlay).hidden
 /* ---------- hands-on viewer ---------- */
 const V={list:[],i:0,side:'front',s:1,tx:0,ty:0,rot:0,fw:0,fh:0,tilt:false,ax:0,ay:0},vImg=$('#vwImg'),vGl=$('#vwGlare'),stage=$('#vwStage');
 function openViewer(s){V.list=(render.visible&&render.visible.includes(s)?render.visible:slabs).filter(x=>x.scan);V.i=Math.max(0,V.list.indexOf(s));V.side='front';V.rot=0;
-  $('#vw').classList.remove('clean');openOverlay('vw');vwLoad()}
+  $('#vw').classList.remove('clean','tools');$('#vwTools').classList.remove('on');$('#vwTools').setAttribute('aria-expanded','false');openOverlay('vw');vwLoad()}
 function vwLoad(){const s=V.list[V.i];if(!s)return closeOverlay();if(V.side==='back'&&!s.back)V.side='front';
   $('#vwCert').textContent='#'+s.cert;$('#vwSub').textContent=[s.name&&(s.name+(s.num?' #'+s.num:'')),s.set,s.cat].filter(Boolean).join(' · ');
   $('#vwFlip').style.display=s.back?'':'none';$('#vwAddBack').style.display=s.back?'none':'';$('#vwFlip').textContent=V.side==='back'?'Front side':'Back side';
@@ -643,6 +644,8 @@ $('#vwSave').onclick=async()=>{const s=V.list[V.i];if(!s)return;const back=V.sid
   const b=await srcBlob(back?s.back:s.scan);if(!b)return toast('Could not prepare this image (offline?)',4000);
   const f=new File([b],fname(s,back),{type:'image/jpeg'});await dlFiles([f])};
 $('#vwEdit').onclick=()=>openDet(V.list[V.i]);
+/* image tools (back side, replace, zoom, rotate, enhance, tilt, reset, save) stay folded until Edit is tapped */
+$('#vwTools').onclick=()=>{const on=$('#vw').classList.toggle('tools');$('#vwTools').classList.toggle('on',on);$('#vwTools').setAttribute('aria-expanded',on);setTimeout(vwFit,0)};
 $('#vwAddBack').onclick=()=>pickScan(V.list[V.i],'back',()=>{V.side='back';vwLoad()});
 $('#vwReplace').onclick=()=>pickScan(V.list[V.i],V.side,()=>vwLoad());
 $('#vwFlip').onclick=()=>{V.side=V.side==='back'?'front':'back';vwLoad()};

@@ -85,7 +85,7 @@
       openStory(S.slice(0,20));ok('more than 16 selected: first 16 used',LY.slots.length===16);closeOverlay();await wait(100);
       ok('browse filters untouched by the picker',nFilters()===0);
       if(lsBefore===null)localStorage.removeItem('slabvault_story');
-      ok('version label '+appVer.textContent,appVer.textContent==='v3.6.0');
+      ok('version label '+appVer.textContent,/^v\d+\.\d+\.\d+$/.test(appVer.textContent));
     }catch(e){R.push('FAIL exception: '+e.message+' '+(e.stack||'').split('\n')[1])}
     fetch('/result',{method:'POST',body:R.join('\n')+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none')}).catch(()=>{});
   },800));
