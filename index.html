@@ -106,8 +106,8 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
   <h1><span>Slab Vault</span><span><button id="selBtn">Select</button> <button id="menuBtn" aria-label="Menu">☰</button></span></h1>
   <div class="tabs">
     <button data-tab="all" class="on"><span>Slabs</span><b id="nAll">0</b></button>
-    <button data-tab="scanned"><span>Scanned</span><b id="nScan">0</b></button>
-    <button data-tab="missing"><span>No scan</span><b id="nMiss">0</b></button>
+    <button data-tab="scanned"><span>PSA scans</span><b id="nScan">0</b></button>
+    <button data-tab="missing"><span>No scan or screenshot</span><b id="nMiss">0</b></button>
   </div>
   <input type="search" id="q" placeholder="Search cert #, card, grade…">
   <div class="cats" id="sts"></div>
@@ -218,7 +218,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.0.1</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.1.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -276,13 +276,15 @@ function setScan(s,p,side){if(side==='back'){s.back=p.url;return}s.scan=p.url;s.
 const tcase=v=>v.toLowerCase().replace(/(^|[\s\-(/])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/'S\b/g,"'s").replace(/\bEx\b/g,'ex');
 
 /* ---------- render ---------- */
+/* official PSA scan = downloaded ('psa') or link-only ('psa-link'); own photos/screenshots have src 'photo' or none (old bulk import) */
+const isPsaScan=s=>!!s.scan&&(s.src==='psa'||s.src==='psa-link');
 function render(){
-  const sc=slabs.filter(s=>s.scan).length;
+  const sc=slabs.filter(isPsaScan).length;
   $('#nAll').textContent=slabs.length;$('#nScan').textContent=sc;$('#nMiss').textContent=slabs.length-sc;
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   const q=$('#q').value.trim().toLowerCase(),L=$('#list');
   $('#cats').style.display=$('#sts').style.display=$('#tagRow').style.display='';
-  let a=slabs.filter(s=>tab==='all'||(tab==='scanned'?s.scan:!s.scan));
+  let a=slabs.filter(s=>tab==='all'||(tab==='scanned'?isPsaScan(s):!isPsaScan(s)));
   const stOf=s=>s.status||'Collection',sc2=t=>a.filter(s=>stOf(s)===t).length,dg=dupGroups();
   $('#sts').innerHTML=`<button data-st="" class="${stF===null&&!dupF?'on':''}">All<i>${a.length}</i></button>`+STATUSES.map(t=>`<button data-st="${t}" class="${stF===t?'on':''}">${t}<i>${sc2(t)}</i></button>`).join('')
     +`<button data-dup="1" class="${dupF?'on':''}">Dupes<i>${dg.length}</i></button>`+`<button data-favf="1" class="${favF?'on':''}">Favourites<i>${a.filter(s=>s.fav).length}</i></button>`;
