@@ -203,9 +203,9 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
 <dialog id="ebay">
   <div class="dh"><h2>eBay listing</h2><button type="button" data-close>✕</button></div>
   <div class="db">
-    <p class="sub" style="white-space:normal;margin:0">Save the scans, then tap Open eBay: it copies the description, the cert # and the title (in your keyboard's clipboard history). Anything else: copy it below. No price is ever filled in.</p>
+    <p class="sub" style="white-space:normal;margin:0">Tap Open eBay: it copies the description, the cert # and the title (in your keyboard's clipboard history) and saves the scans to Downloads. Anything else: copy it below. No price is ever filled in.</p>
     <div class="btns"><button id="ebFront">Save front</button><button id="ebBack">Save back</button></div>
-    <button class="pri" id="ebOpen">Open eBay (copies title, cert #, description)</button>
+    <button class="pri" id="ebOpen">Open eBay (copies text, saves scans)</button>
     <div class="lrow"><label>Title <span id="ebLen"></span></label><button type="button" class="lnk" data-cp="ebTitle">Copy</button></div>
     <div class="ebv" id="ebTitle"></div>
     <label>Item specifics</label>
@@ -292,7 +292,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.12.1</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.12.2</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -1071,15 +1071,17 @@ function ebCopyOld(t){const a=document.createElement('textarea');a.value=t;a.sty
 const ebWrite=t=>(navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(t).then(()=>true):Promise.reject()).catch(()=>ebCopyOld(t));
 function ebCopy(t,msg){ebWrite(t).then(ok=>ok?toast(msg||'Copied'):toast('Copy failed: hold the text to copy it',4000))}
 const ebImg=back=>back?(pend.back||(cur&&cur.back)):(pend.front||(cur&&cur.scan));
+/* scans prepared when the sheet opens, so Open eBay can download them at once: named <cert>-f.jpg / <cert>-b.jpg */
+let EBF=[];const ebFiles=async()=>(await Promise.all(EBF)).filter(Boolean);
 $('#dEbay').onclick=()=>{const c=certOf($('#dCert').value);if(!okCert(c))return toast('Type the cert # first');
-  $('#ebNote').value=ebNote();ebDraw();for(const[id,b]of[['#ebFront',0],['#ebBack',1]]){const x=$(id);x.disabled=!ebImg(b);x.textContent=(b?'Save back':'Save front')+(x.disabled?' (no scan)':'')}$('#ebay').showModal()};
+  $('#ebNote').value=ebNote();ebDraw();EBF=[0,1].map(b=>{const src=ebImg(b);return src?srcBlob(src).then(bl=>bl&&new File([bl],`${c}-${b?'b':'f'}.jpg`,{type:'image/jpeg'})).catch(()=>null):Promise.resolve(null)});for(const[id,b]of[['#ebFront',0],['#ebBack',1]]){const x=$(id);x.disabled=!ebImg(b);x.textContent=(b?'Save back':'Save front')+(x.disabled?' (no scan)':'')}$('#ebay').showModal()};
 $('#ebay').addEventListener('click',e=>{const b=e.target.closest('button[data-v],button[data-cp]');if(!b)return;ebCopy(b.dataset.v??$('#'+b.dataset.cp).textContent)});
 $('#ebNote').oninput=()=>{try{localStorage.setItem(EB_KEY,JSON.stringify({note:$('#ebNote').value}))}catch(e){}ebDraw()};
 /* description, then cert #, then title: the keyboard's clipboard history (Gboard) keeps all three, the title pastes first */
 $('#ebOpen').onclick=async()=>{const d=ebData();let ok=true;for(const t of[d.desc,d.cert]){ok=await ebWrite(t)&&ok;await new Promise(r=>setTimeout(r,350))}ok=await ebWrite(d.title)&&ok;
-  window.open(EB_URL,'_blank','noopener');toast(ok?'Copied title, cert # and description: the title pastes first, the other two are in your keyboard\'s clipboard history':'Copy failed: copy from this sheet instead',6000)};
-for(const[id,b]of[['#ebFront',0],['#ebBack',1]])$(id).onclick=async()=>{const src=ebImg(b);if(!src)return;toast('Preparing…',0);const bl=await srcBlob(src);if(!bl)return toast('Could not prepare this image (offline?)',4000);
-  await dlFiles([new File([bl],fname({cert:certOf($('#dCert').value),name:$('#dName').value},b),{type:'image/jpeg'})])};
+  const f=await ebFiles();if(f.length)await dlFiles(f);
+  window.open(EB_URL,'_blank','noopener');toast((ok?'Copied title, cert # and description (keyboard clipboard history)':'Copy failed: copy from this sheet instead')+(f.length?` · ${f.length} scan(s) in Downloads`:''),6000)};
+for(const[id,b]of[['#ebFront',0],['#ebBack',1]])$(id).onclick=async()=>{if(!ebImg(b))return;toast('Preparing…',0);const f=await EBF[b];if(!f)return toast('Could not prepare this image (offline?)',4000);await dlFiles([f])};
 /* ---------- paste the PSA page text into Edit: fills the form ---------- */
 let pendPsa=null;
 function resetPaste(){const b=$('#dPaste');b.className='pastebox';b.textContent='Paste the PSA page here: on the PSA page long-press → Select all → Copy, then long-press here → Paste.'}

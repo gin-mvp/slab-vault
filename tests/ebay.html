@@ -41,10 +41,11 @@
       copied='';seq=[];ebOpen.click();for(let i=0;i<40&&!opened.length;i++)await wait(50);
       ok('Open eBay copies description, cert #, then title (title last = pastes first)',seq.length===3&&seq[0]===ebDesc.textContent&&seq[1]==='93100001'&&seq[2]===t&&copied===t);
       ok('then opens the ebay.ca listing page ('+opened[0]+')',opened[0]==='https://www.ebay.ca/sl/prelist/suggest');
+      ok('Open eBay saved the front scan as cert-f before opening ('+downloads.join()+')',downloads.join()==='93100001-f.jpg');downloads=[];
       /* photos */
       ok('Save front enabled, Save back off without a back scan',!ebFront.disabled&&ebBack.disabled&&ebBack.textContent==='Save back (no scan)');
       ebFront.click();for(let i=0;i<20&&!downloads.length;i++)await wait(50);
-      ok('Save front downloads the scan ('+downloads[0]+')',downloads[0]==='93100001-dusknoir.jpg');
+      ok('Save front downloads the scan ('+downloads[0]+')',downloads[0]==='93100001-f.jpg');
       ebay.close();det.close();
 
       /* CGC slab, grade 9.5, unsaved edit in the form counts */
