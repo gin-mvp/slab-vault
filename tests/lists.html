@@ -1,0 +1,59 @@
+<script>
+/* v3.11.0: Edit Slab → Edit list deletes categories / tags (warns when slabs use them); Delete slab and bulk Delete ask in-app first. Made-up slabs only. */
+(function(){
+  const R=[];const ok=(n,c)=>R.push((c?'PASS ':'FAIL ')+n);const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const until=async f=>{for(let i=0;i<40&&!f();i++)await wait(50);return f()};
+  const chip=(box,attr,v)=>document.querySelector(`#${box} button[data-${attr}="${v}"]`);
+  const answer=async yes=>{await until(()=>askDlg.open);const m=askMsg.textContent;(yes?askYes:askNo).click();await wait(80);return m};
+  const stored=async id=>(await all('slabs')).find(s=>s.id===id);
+  addEventListener('load',()=>setTimeout(async()=>{
+    try{
+      for(let i=0;i<50&&mode==='';i++)await wait(100);if(mode!=='idb')throw new Error('no idb');
+      const mk=(c,o)=>Object.assign(blank(c),{createdAt:+c},o);
+      const S=[mk('93000001',{name:'Alpha',cat:'Vintage',tags:['swirl','miscut']}),mk('93000002',{name:'Beta',cat:'Vintage',tags:['miscut']}),mk('93000003',{name:'Gamma',cat:'Mine',tags:[]}),
+        mk('93000004',{name:'Delta'}),mk('93000005',{name:'Eps'}),mk('93000006',{name:'Zeta'})];
+      slabs.push(...S);await write('slabs',S);render();
+      let natives=0;window.confirm=()=>{natives++;return true};
+
+      openDet(S[3]);await wait(50);
+      ok('Edit list buttons next to Category and Tags',dCatEd.textContent==='Edit list'&&dTagEd.textContent==='Edit list');
+      dCatEd.click();ok('edit mode: chips get ✕, + New hidden, button says Done',dTags.classList.contains('editing')&&dCatEd.textContent==='Done'&&getComputedStyle(chip('dTags','new','1')).display==='none');
+      /* unused default category: deleted without a warning, stays hidden */
+      chip('dTags','c','Prize').click();await wait(80);
+      ok('unused category deleted straight away',!askDlg.open&&!catList().includes('Prize')&&!chip('dTags','c','Prize'));
+      ok('deleted default remembered',JSON.parse(localStorage.getItem('slabvault_lists')).cats.includes('Prize'));
+      /* used category: warn, cancel keeps it */
+      chip('dTags','c','Vintage').click();let m=await answer(false);
+      ok('used category warns with the count ('+m.split('.')[0]+')',/2 slab\(s\)/.test(m)&&askT.textContent==='Delete category "Vintage"?'&&askYes.textContent==='Delete category');
+      ok('Cancel keeps it',catList().includes('Vintage')&&S[0].cat==='Vintage'&&(await stored(S[0].id)).cat==='Vintage');
+      chip('dTags','c','Vintage').click();await answer(true);
+      ok('confirm clears it from the slabs, saved',!catList().includes('Vintage')&&S[0].cat===''&&S[1].cat===''&&(await stored(S[1].id)).cat==='');
+      ok('slabs themselves kept',slabs.length===6);
+      chip('dTags','c','Mine').click();await answer(true);ok('user-made category deleted too',!catList().includes('Mine')&&S[2].cat==='');
+      dCatEd.click();ok('Done leaves edit mode',!dTags.classList.contains('editing'));
+      /* tags */
+      dTagEd.click();chip('dTagz','t','miscut').click();m=await answer(false);ok('used tag warns ('+askT.textContent+')',/2 slab\(s\) have #miscut/.test(m)&&S[0].tags.includes('miscut'));
+      chip('dTagz','t','miscut').click();await answer(true);
+      ok('tag removed from every slab, saved',!S[0].tags.includes('miscut')&&!S[1].tags.includes('miscut')&&S[0].tags.includes('swirl')&&!(await stored(S[1].id)).tags.includes('miscut')&&!tagList().includes('miscut'));
+      chip('dTagz','t','swirl').click();await answer(true);ok('default tag deleted and hidden',!tagList().includes('swirl')&&JSON.parse(localStorage.getItem('slabvault_lists')).tags.includes('swirl'));
+      det.close();openDet(S[3]);await wait(30);ok('edit mode off when the form reopens',!dTags.classList.contains('editing')&&!document.getElementById('dTagz').classList.contains('editing'));
+      /* new category with a deleted default name brings it back */
+      const pr=window.prompt;window.prompt=()=>'prize';chip('dTags','new','1').click();window.prompt=pr;ok('re-creating a deleted default unhides it',catList().includes('Prize')&&!HID.cats.includes('Prize'));
+
+      /* Delete slab */
+      dDel.click();m=await answer(false);ok('Delete slab asks in-app ('+askT.textContent+')',askT.textContent==='Delete this slab?'&&/#93000004/.test(m)&&/Delta/.test(m)&&askYes.textContent==='Delete slab');
+      ok('Cancel keeps the slab',slabs.includes(S[3])&&!!(await stored(S[3].id))&&det.open);
+      dDel.click();await until(()=>askDlg.open);askDlg.dispatchEvent(new MouseEvent('click',{bubbles:true}));await wait(80);ok('tap outside = cancel',!askDlg.open&&slabs.includes(S[3]));
+      dDel.click();await answer(true);ok('red button deletes it',!slabs.includes(S[3])&&!(await stored(S[3].id))&&!det.open);
+      /* bulk delete */
+      setSel(true);sel.add(S[4].id);sel.add(S[5].id);updSel();delSel.click();m=await answer(false);
+      ok('bulk Delete asks with the list ('+askT.textContent+')',askT.textContent==='Delete 2 slabs?'&&/93000005/.test(m)&&/93000006/.test(m)&&askYes.textContent==='Delete 2 slabs');
+      ok('Cancel keeps both',slabs.includes(S[4])&&slabs.includes(S[5])&&sel.size===2);
+      delSel.click();await answer(true);ok('confirm deletes both',!slabs.includes(S[4])&&!slabs.includes(S[5])&&!(await stored(S[5].id)));
+      ok('no browser popups used',natives===0);
+      localStorage.removeItem('slabvault_lists');
+    }catch(e){R.push('FAIL exception: '+e.message+' '+(e.stack||'').split('\n')[1])}
+    fetch('/result',{method:'POST',body:R.join('\n')+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none')}).catch(()=>{});
+  },800));
+})();
+</script>
