@@ -6,8 +6,8 @@
     try{
       for(let i=0;i<50&&mode==='';i++)await wait(100);if(mode!=='idb')throw new Error('no idb');
       localStorage.removeItem('slabvault_ebay');
-      let copied='',opened=[],downloads=[];
-      navigator.clipboard.writeText=async t=>{copied=t};
+      let copied='',opened=[],downloads=[],seq=[];
+      navigator.clipboard.writeText=async t=>{copied=t;seq.push(t)};
       window.open=(u,...a)=>{opened.push(u);return null};
       window.dlFiles=async f=>{downloads.push(...f.map(x=>x.name))};
       const dot='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
@@ -18,7 +18,8 @@
       slabs.push(A,B,L);await write('slabs',[A,B,L]);render();
 
       openDet(A);await wait(30);
-      ok('eBay listing button sits next to PSA page',dWeb.nextElementSibling===dEbay&&dEbay.textContent==='eBay listing');
+      ok('eBay listing button is last in the PSA page row, on its own full-width line',dSetBack.nextElementSibling===dEbay&&dEbay.textContent==='eBay listing');
+      det.style.width='360px';await wait(30);ok('eBay listing is the widest button ('+dEbay.offsetWidth+' vs '+dSetBack.offsetWidth+'), the other three share one row',dEbay.offsetWidth>dSetBack.offsetWidth&&dWeb.offsetTop===dSetBack.offsetTop&&dEbay.offsetTop>dWeb.offsetTop);det.style.width='';
       dEbay.click();await wait(30);
       ok('sheet opens',ebay.open);
       const t=ebTitle.textContent;
@@ -37,8 +38,9 @@
       ok('shop note saved on this device',JSON.parse(localStorage.getItem('slabvault_ebay')).note.startsWith('Welcome to My Test Shop'));
       ebay.querySelector('[data-cp="ebDesc"]').click();await wait(30);ok('Copy description includes the note',copied===ebDesc.textContent);
       /* open eBay */
-      copied='';ebOpen.click();await wait(30);
-      ok('Open eBay copies the title and opens the ebay.ca listing page ('+opened[0]+')',copied===t&&opened[0]==='https://www.ebay.ca/sl/prelist/suggest');
+      copied='';seq=[];ebOpen.click();for(let i=0;i<40&&!opened.length;i++)await wait(50);
+      ok('Open eBay copies description, cert #, then title (title last = pastes first)',seq.length===3&&seq[0]===ebDesc.textContent&&seq[1]==='93100001'&&seq[2]===t&&copied===t);
+      ok('then opens the ebay.ca listing page ('+opened[0]+')',opened[0]==='https://www.ebay.ca/sl/prelist/suggest');
       /* photos */
       ok('Save front enabled, Save back off without a back scan',!ebFront.disabled&&ebBack.disabled&&ebBack.textContent==='Save back (no scan)');
       ebFront.click();for(let i=0;i<20&&!downloads.length;i++)await wait(50);
