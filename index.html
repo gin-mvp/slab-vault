@@ -52,6 +52,8 @@ dialog::backdrop{background:#000b}
 .dh h2{font-size:16px;margin:0}
 .db{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .db label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+/* form fields shrink with the screen, so side-by-side rows (# / Set / Grade) never push the dialog sideways */
+.db label{min-width:0}.db input,.db select,.db textarea{min-width:0;max-width:100%;box-sizing:border-box}.db label>input,.db label>select{width:100%}
 .big{background:#0b0d10;border-radius:8px;display:flex;justify-content:center;min-height:120px;align-items:center;color:var(--mut)}
 .big img{max-width:100%;max-height:52vh;cursor:zoom-in;display:block}
 .btns{display:flex;gap:8px;flex-wrap:wrap}.btns button{flex:1}
@@ -270,7 +272,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.11.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.11.1</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>

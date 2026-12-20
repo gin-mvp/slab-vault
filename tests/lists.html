@@ -16,6 +16,7 @@
       let natives=0;window.confirm=()=>{natives++;return true};
 
       openDet(S[3]);await wait(50);
+      det.style.width='340px';await wait(30);const db=det.querySelector('.db')||det;ok('Edit Slab fits a 340 px screen, no sideways scroll ('+det.scrollWidth+' / '+det.clientWidth+')',det.scrollWidth<=det.clientWidth+1);det.style.width='';
       ok('Edit list buttons next to Category and Tags',dCatEd.textContent==='Edit list'&&dTagEd.textContent==='Edit list');
       dCatEd.click();ok('edit mode: chips get ✕, + New hidden, button says Done',dTags.classList.contains('editing')&&dCatEd.textContent==='Done'&&getComputedStyle(chip('dTags','new','1')).display==='none');
       /* unused default category: deleted without a warning, stays hidden */
