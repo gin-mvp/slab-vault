@@ -57,6 +57,9 @@ dialog::backdrop{background:#000b}
 .big{background:#0b0d10;border-radius:8px;display:flex;justify-content:center;min-height:120px;align-items:center;color:var(--mut)}
 .big img{max-width:100%;max-height:52vh;cursor:zoom-in;display:block}
 .btns{display:flex;gap:8px;flex-wrap:wrap}.btns button{flex:1}
+.ebv{background:#0b0d10;border-radius:8px;padding:8px 10px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.ebs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.ebs span{color:var(--mut)}.ebs b{font-weight:600;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+#ebay textarea{width:100%;font:inherit;font-size:14px}
 button.dan.solid{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}#askDlg{width:min(400px,92vw)}
 .lrow{display:flex;justify-content:space-between;align-items:center;gap:8px}.lnk{padding:3px 10px;font-size:12px;border-radius:999px}.lnk.on{border-color:var(--red);color:var(--red)}
 .tagbox.editing button[data-c]::after,.tagbox.editing button[data-t]::after{content:' ✕';color:var(--red);font-weight:700}.tagbox.editing [data-new],.tagbox.editing [data-newt]{display:none}
@@ -181,7 +184,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
   <div class="dh"><h2 id="dTitle"></h2><button type="button" data-close>✕</button></div>
   <div class="db">
     <div class="big" id="dImg"></div>
-    <div class="btns"><button id="dWeb">PSA page</button><button id="dSetScan">Front scan</button><button id="dSetBack">Back scan</button></div>
+    <div class="btns"><button id="dWeb">PSA page</button><button id="dEbay">eBay listing</button><button id="dSetScan">Front scan</button><button id="dSetBack">Back scan</button></div>
     <div id="dPaste" class="pastebox" contenteditable="true" aria-label="Paste PSA page text"></div>
     <div class="btns"><button id="dDlPsa">Download PSA scan</button><button id="dRmScan">Remove scans</button></div>
     <label>Cert #<input id="dCert" inputmode="numeric" autocomplete="off"></label>
@@ -194,6 +197,22 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <div class="lrow"><label>Category</label><button type="button" class="lnk" id="dCatEd" aria-pressed="false">Edit list</button></div><div class="tagbox" id="dTags"></div>
     <div class="lrow"><label>Tags (several allowed)</label><button type="button" class="lnk" id="dTagEd" aria-pressed="false">Edit list</button></div><div class="tagbox" id="dTagz"></div>
     <div class="btns"><button class="dan" id="dDel">Delete slab</button><button class="pri" id="dSave">Save</button></div>
+  </div>
+</dialog>
+
+<dialog id="ebay">
+  <div class="dh"><h2>eBay listing</h2><button type="button" data-close>✕</button></div>
+  <div class="db">
+    <p class="sub" style="white-space:normal;margin:0">Save the scans, tap Open eBay (the title is copied), then copy each line below into the listing. No price is ever filled in.</p>
+    <div class="btns"><button id="ebFront">Save front</button><button id="ebBack">Save back</button></div>
+    <button class="pri" id="ebOpen">Open eBay (copies the title)</button>
+    <div class="lrow"><label>Title <span id="ebLen"></span></label><button type="button" class="lnk" data-cp="ebTitle">Copy</button></div>
+    <div class="ebv" id="ebTitle"></div>
+    <label>Item specifics</label>
+    <div id="ebSpecs"></div>
+    <div class="lrow"><label>Description</label><button type="button" class="lnk" data-cp="ebDesc">Copy</button></div>
+    <div class="ebv" id="ebDesc"></div>
+    <label>Shop note (added to the description, kept on this device only)<textarea id="ebNote" rows="5" placeholder="e.g. your shop welcome, shipping and contact text"></textarea></label>
   </div>
 </dialog>
 
@@ -252,6 +271,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <p>Clearing this site's data, clearing the browser's storage, or uninstalling the browser deletes the vault. Private/incognito windows don't keep it at all. Save a backup regularly.</p>
     <h3>The only internet use</h3>
     <p>When you download PSA scans, the app fetches the pictures from PSA's image server (or the images.weserv.nl image proxy). Only the picture address is sent, never your list.</p>
+    <p>The <b>PSA page</b> and <b>eBay listing</b> buttons in Edit Slab only open those websites (or their apps). The app sends eBay nothing: you copy the title and details yourself. The eBay shop note stays in this browser and is not in backups.</p>
   </div>
 </dialog>
 <dialog id="menu">
@@ -272,7 +292,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.11.1</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.12.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -1025,6 +1045,38 @@ $('#psaImgs').onclick=async()=>{
 /* ---------- cert pages (PSA / CGC) ---------- */
 const certURL=sl=>(sl.grader||(sl.cert.length===10?'CGC':'PSA'))==='CGC'?`https://www.cgccards.com/certlookup/${sl.cert}/`:`https://www.psacard.com/cert/${sl.cert}/psa`;
 $('#dWeb').onclick=()=>{const c=certOf($('#dCert').value);if(!okCert(c))return toast('Type the cert # first');window.open(certURL({cert:c,grader:$('#dGrader').value}),'_blank','noopener')};
+/* ---------- eBay listing helper (v3.12.0): a copy sheet for one slab; never any price ---------- */
+const EB_URL='https://www.ebay.ca/sl/prelist/suggest',EB_KEY='slabvault_ebay';
+const EB_GRADERS={PSA:'Professional Sports Authenticator (PSA)',CGC:'Certified Guaranty Company (CGC)',BGS:'Beckett Grading Services (BGS)',SGC:'Sportscard Guaranty Corporation (SGC)',TAG:'Technical Authentication & Grading (TAG)'};
+const EB_WORDS={'10':'GEM MINT','9':'MINT','8':'NM-MT','7':'NM','6':'EX-MT','5':'EX','4':'VG-EX','3':'VG','2':'GOOD','1.5':'FAIR','1':'POOR'};
+const EB_KEYS=['1st Edition','Shadowless','Reverse Holo','Holo','Full Art','Alt Art','Special Illustration Rare','Illustration Rare','Secret Rare','Gold Star','Cosmos','Promo','Staff','Prerelease','Stamped'];
+const ebCase=t=>t&&t===t.toUpperCase()&&/[A-Z]{2}/.test(t)?t.toLowerCase().replace(/(^|[\s\-(/:])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Gx|Vmax|Vstar|Lv)\b/g,m=>m.toUpperCase()).replace(/\bEx\b/g,'ex'):(t||'');
+const ebNote=()=>{try{return(JSON.parse(localStorage.getItem(EB_KEY))||{}).note||''}catch(e){return''}};
+function ebData(){
+  const c=certOf($('#dCert').value),G=$('#dGrader').value||'PSA',g=$('#dGrade').value.trim(),n=(g.match(/\d+(?:\.\d)?/g)||[]).pop()||'';
+  const psaSet=(pendPsa&&pendPsa.psaSet)||(cur&&cur.psaSet)||'',year=(pendPsa&&pendPsa.year)||(cur&&cur.year)||'';
+  let w=g.replace(/\d+(?:\.\d)?/g,'').trim().toUpperCase();if(w==='GEM MT')w='GEM MINT';if(!w&&(G==='PSA'||G==='CGC'))w=EB_WORDS[n]||'';
+  const name=ebCase($('#dName').value.trim()),num=$('#dNum').value.trim(),set=ebCase($('#dSet').value.trim()||psaSet.split(' · ').pop());
+  const src=(psaSet+' '+set).toUpperCase(),hay=(name+' '+set).toLowerCase();
+  let extra=EB_KEYS.filter(k=>new RegExp('\\b'+k.toUpperCase()+'\\b').test(src)&&!hay.includes(k.toLowerCase()));extra=extra.filter(k=>!extra.some(e=>e!==k&&e.includes(k)));
+  const grade=(n||w)?`${G} ${n||w}`:'',core=[grade,name,num,set,...extra,/pok[eé]mon/i.test(name+' '+set)?'':'Pokemon'].filter(Boolean);
+  let title='';for(const p of[[...core,year,n?w:''],[...core,year],core]){title=p.filter(Boolean).join(' ');if(title.length<=80)break}
+  if(title.length>80){let t='';for(const x of title.split(' ')){if((t?t+' '+x:x).length>80)break;t=t?t+' '+x:x}title=t}
+  const specs=[['Graded','Yes'],['Professional Grader',EB_GRADERS[G]||G],['Grade',n||g],['Certification Number',c],['Card Name',name],['Set',set],['Card Number',num],['Year Manufactured',year]].filter(r=>r[1]);
+  const note=ebNote().trim(),desc=`This card is ${G}${(n||g)?' '+(n||g):''} graded and encapsulated. Photos shown are of the actual ${G} slab (cert #${c}).`+(note?'\n\n'+note:'');
+  return{title,specs,desc,cert:c}}
+function ebDraw(){const d=ebData();$('#ebTitle').textContent=d.title;$('#ebLen').textContent=`${d.title.length} / 80`;$('#ebDesc').textContent=d.desc;
+  $('#ebSpecs').innerHTML=d.specs.map(([k,v])=>`<div class="ebs"><span>${esc(k)}</span><b>${esc(v)}</b><button type="button" class="lnk" data-v="${esc(v)}">Copy</button></div>`).join('')}
+function ebCopy(t,msg){const done=()=>toast(msg||'Copied');if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,()=>ebCopyOld(t,done));else ebCopyOld(t,done)}
+function ebCopyOld(t,done){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';$('#ebay').appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();ok?done():toast('Copy failed: hold the text to copy it',4000)}
+const ebImg=back=>back?(pend.back||(cur&&cur.back)):(pend.front||(cur&&cur.scan));
+$('#dEbay').onclick=()=>{const c=certOf($('#dCert').value);if(!okCert(c))return toast('Type the cert # first');
+  $('#ebNote').value=ebNote();ebDraw();for(const[id,b]of[['#ebFront',0],['#ebBack',1]]){const x=$(id);x.disabled=!ebImg(b);x.textContent=(b?'Save back':'Save front')+(x.disabled?' (no scan)':'')}$('#ebay').showModal()};
+$('#ebay').addEventListener('click',e=>{const b=e.target.closest('button[data-v],button[data-cp]');if(!b)return;ebCopy(b.dataset.v??$('#'+b.dataset.cp).textContent)});
+$('#ebNote').oninput=()=>{try{localStorage.setItem(EB_KEY,JSON.stringify({note:$('#ebNote').value}))}catch(e){}ebDraw()};
+$('#ebOpen').onclick=()=>{ebCopy($('#ebTitle').textContent,'Title copied: paste it in eBay');window.open(EB_URL,'_blank','noopener')};
+for(const[id,b]of[['#ebFront',0],['#ebBack',1]])$(id).onclick=async()=>{const src=ebImg(b);if(!src)return;toast('Preparing…',0);const bl=await srcBlob(src);if(!bl)return toast('Could not prepare this image (offline?)',4000);
+  await dlFiles([new File([bl],fname({cert:certOf($('#dCert').value),name:$('#dName').value},b),{type:'image/jpeg'})])};
 /* ---------- paste the PSA page text into Edit: fills the form ---------- */
 let pendPsa=null;
 function resetPaste(){const b=$('#dPaste');b.className='pastebox';b.textContent='Paste the PSA page here: on the PSA page long-press → Select all → Copy, then long-press here → Paste.'}
@@ -1072,7 +1124,7 @@ $('#dDlPsa').onclick=async()=>{if(!cur||!cur.psaFront)return;toast('Downloading 
   try{db=await idbOpen();slabs=await all('slabs');mode='idb'}catch(e){mode='mem'}
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   try{localStorage.removeItem('relay');localStorage.removeItem('slabvault_autonew')}catch(e){} /* settings of removed features (relay, bulk photo import) */
-  $('#storeInfo').textContent=mode==='idb'?'Your data stays on this device. Only downloading PSA scans contacts outside image servers.':'Storage unavailable in this browser.';
+  $('#storeInfo').textContent=mode==='idb'?'Your data stays on this device. Only downloading PSA scans contacts outside image servers; PSA page and Open eBay just open those sites.':'Storage unavailable in this browser.';
   if(mode!=='idb'){$('#warn').textContent='This browser can’t save data from this file. Use ☰ → Save backup before closing.';$('#warn').style.display='block'}
   (async()=>{for(const s of slabs){if(s.scan&&!s.thumb&&s.scan.startsWith('data:')){try{const im=await loadImg(s.scan);s.thumb=toCanvas(im,420).toDataURL('image/jpeg',.8);await putS(s)}catch(e){}}}render()})();
   if(location.protocol==='https:'){
