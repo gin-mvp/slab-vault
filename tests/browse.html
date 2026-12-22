@@ -33,6 +33,10 @@
       click(sb('name'));ok('name A→Z, case-insensitive, empty last ('+shown()+')',shown()==='22222222,11111111,44444444,66666666,55555555,33333333');
       click(sb('name'));ok('name Z→A, empty still last ('+shown()+')',shown()==='55555555,44444444,66666666,11111111,22222222,33333333');
       click(sb('set'));ok('set A→Z ('+shown()+')',shown()==='11111111,55555555,44444444,66666666,22222222,33333333');
+      slabs.find(s=>s.cert==='11111111').pop=5;slabs.find(s=>s.cert==='22222222').pop=0;slabs.find(s=>s.cert==='44444444').pop=12;slabs.find(s=>s.cert==='66666666').pop=5;
+      click(sb('pop'));ok('pop lowest first, ties by cert, no pop last ('+shown()+')',shown()==='22222222,11111111,66666666,44444444,33333333,55555555'&&/↑/.test(sortLbl.textContent));
+      click(sb('pop'));ok('pop highest first, no pop still last ('+shown()+')',shown()==='44444444,11111111,66666666,22222222,33333333,55555555'&&/↓/.test(sortLbl.textContent));
+      for(const s of slabs)delete s.pop;
       sortDlg.close();click(sb('added'));/* back to default for the filter tests */
       ok('back to Recently added',sortK==='added'&&!sortRev);
 

@@ -18,7 +18,7 @@
       /* never really download during a test */
       let dl=[];const oc=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){dl.push(this.download);return}return oc.call(this)};
       ok('Menu button and select-bar ZIP button exist',!!$('#zipAll')&&!!$('#zipSel'));
-      ok('version label v3.21.x',/^v3\.21\.\d+$/.test($('#appVer').textContent));
+      ok('version label v3.x (got '+$('#appVer').textContent+')',/^v3\.\d+\.\d+$/.test($('#appVer').textContent));
       ok('help mentions the ZIP',/Download all scans \(ZIP\)/.test($('#about').textContent));
       const J=pic('image/jpeg','#c33'),J2=pic('image/jpeg','#33c'),P=pic('image/png','#3c3');
       const mk=(cert,o)=>Object.assign(blank(cert),o);

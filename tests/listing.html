@@ -1,0 +1,45 @@
+<script>
+(function(){
+  const R=[];const ok=(n,c)=>R.push((c?'PASS ':'FAIL ')+n);
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  addEventListener('load',()=>setTimeout(async()=>{
+    try{
+      for(let i=0;i<50&&mode==='';i++)await wait(100);
+      const s=Object.assign(blank('12345678'),{name:'Wailord',num:'39',set:'Journey Together',grade:'10',grader:'PSA',year:'2025',psaSet:'POKEMON SV JOURNEY TOGETHER · CHECKLANE BLISTER COSMOS HOLO',pop:12,popDate:'2026-12-19',status:'For sale',cat:'Set Cosmos'});
+      slabs.push(s);render();
+      openDet(s);const L=$('#dList');
+      ok('section folded on open',!L.open);
+      L.open=true;buildListing();await wait(50);
+      const T=$('#dLTitle').value,D=$('#dLDesc').value;
+      ok('title order, too long: pop and variant dropped ('+T+')',T==='2025 Pokemon Journey Together Wailord #39 PSA 10 Gem Mint');
+      ok('desc variant line',/^🌌 Checklane Blister Cosmos Holo$/m.test(D));
+      ok('title ≤ 80 and counter',T.length<=80&&$('#dLN').textContent===`(${T.length}/80)`);
+      ok('desc first line',D.split('\n')[0]==='✨ Wailord #39 · Journey Together · PSA 10 GEM MINT ✨');
+      ok('desc pop line',/📊 Pop 12 at PSA 10 \(as of Dec 19, 2026\)$/m.test(D));
+      ok('desc for sale = DM, no price',/DM for details/.test(D)&&!/[$€£¥]|price/i.test(D+T));
+      ok('no cert number',!(D+T).includes('12345678'));
+      const tags=D.split('\n').pop().split(' ');
+      ok('5 hashtags ('+tags.join(' ')+')',tags.length===5&&tags.join(' ')==='#pokemontcg #pokemoncards #psa10 #wailord #cosmosholo');
+      ok('no empty-field blank runs',!/\n\n\n/.test(D));
+      $('#dPop').value='3';$('#dPop').dispatchEvent(new Event('input',{bubbles:true}));ok('pop ≤10 = low pop, date today',$('#dLDesc').value.includes('Pop 3 at PSA 10 (as of')&&/🔥 Low pop/.test($('#dLDesc').value));
+      /* follows edits */
+      const n=$('#dName');n.value='Pikachu';n.dispatchEvent(new Event('input',{bubbles:true}));
+      ok('live update on edit',$('#dLTitle').value.includes('Pikachu')&&$('#dLDesc').value.includes('#pikachu'));
+      $('#dStatus').value='Collection';$('#dStatus').dispatchEvent(new Event('change',{bubbles:true}));
+      ok('collection = question',/Do you have this one/.test($('#dLDesc').value));
+      /* long title is shortened: pop, grade word, variant, year dropped first */
+      n.value='Mega Charizard X ex Special Illustration Rare Extra Long';n.dispatchEvent(new Event('input',{bubbles:true}));
+      const T2=$('#dLTitle').value;
+      ok('long title ≤80, keeps name and grade ('+T2+')',T2.length<=80&&T2.includes('Mega Charizard')&&/PSA 10$/.test(T2));
+      /* not stored */
+      ok('nothing written to the slab',!('title' in s)&&!('desc' in s)&&s.name==='Wailord');
+      /* empty slab */
+      $('#det').close();openDet(null);$('#dList').open=true;buildListing();
+      ok('new slab: short title, no headline ('+$('#dLTitle').value+')',$('#dLTitle').value.length<20&&!/✨/.test($('#dLDesc').value));
+      $('#det').close();
+      ok('no page errors '+__e.join('|'),__e.length===0);
+    }catch(e){ok('exception '+e.message,false)}
+    fetch('/result',{method:'POST',body:R.join('\n')+'\nerrors: '+(__e.length?__e.join(' ; '):'none')}).catch(()=>{});
+  },500));
+})();
+</script>

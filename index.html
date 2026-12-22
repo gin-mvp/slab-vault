@@ -103,6 +103,7 @@ input[type=range]{padding:0;width:100%;accent-color:var(--acc);border:0;backgrou
 .menu p{margin:0;font-size:13px;color:var(--mut)}
 #psaImgs.done:disabled{opacity:1;color:var(--grn);border-color:var(--grn)}
 .psast{display:flex;align-items:center;gap:8px;margin:2px 0;font-size:14px;color:var(--mut)}.psast.ok{color:var(--grn)}.psast[hidden]{display:none}.psahelp{margin:0;font-size:13px;color:var(--mut)}
+.dlist{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.dlist summary{cursor:pointer;font-weight:600}.dlin{display:grid;gap:6px;margin-top:8px}.dlin textarea{width:100%;resize:vertical;font-size:14px}#dLN{font-weight:400;color:var(--mut)}#dLN.over{color:var(--red)}
 .qbtn{width:24px;height:24px;padding:0;border-radius:50%;font-size:13px;font-weight:700;line-height:1;flex:none}
 .about p{margin:0;font-size:14px;line-height:1.45}.about b{color:var(--tx)}.about h3{font-size:12px;color:var(--mut);margin:6px 0 0;text-transform:uppercase;letter-spacing:.04em}.about .where{width:100%;border-collapse:collapse;font-size:13px;line-height:1.35}.about .where td{border-top:1px solid var(--line);padding:7px 4px;vertical-align:top}.about .where td:first-child{width:38%}.about .where span{color:var(--mut);font-size:11px}
 .warn{background:#3a1d18;color:#ffb4a8;padding:8px 12px;font-size:13px;display:none}
@@ -198,6 +199,13 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <label>Status<select id="dStatus"><option>Collection</option><option>For sale</option></select></label>
     <div class="lrow"><label>Category</label><button type="button" class="lnk" id="dCatEd" aria-pressed="false">Edit list</button></div><div class="tagbox" id="dTags"></div>
     <div class="lrow"><label>Tags (several allowed)</label><button type="button" class="lnk" id="dTagEd" aria-pressed="false">Edit list</button></div><div class="tagbox" id="dTagz"></div>
+    <details id="dList" class="dlist"><summary>Title &amp; description</summary><div class="dlin">
+      <div class="lrow"><label for="dLTitle">Title <span id="dLN"></span></label><button type="button" class="lnk" id="dLTCopy">Copy</button></div>
+      <textarea id="dLTitle" rows="2" readonly></textarea>
+      <div class="lrow"><label for="dLDesc">Description</label><button type="button" class="lnk" id="dLDCopy">Copy</button></div>
+      <textarea id="dLDesc" rows="10" readonly></textarea>
+      <p class="sub" style="white-space:normal;margin:0">Built from the fields above, offline. Not saved: it follows your edits. No cert number, no price.</p></div>
+    </details>
     <div class="btns"><button class="dan" id="dDel">Delete slab</button><button class="pri" id="dSave">Save</button></div>
   </div>
 </dialog>
@@ -296,7 +304,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <p id="storeInfo"></p>
     <h3>Advanced</h3>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.21.1</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.22.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -310,7 +318,7 @@ const certOf=v=>String(v??'').replace(/\D/g,'');
 const okCert=c=>c.length>=6&&c.length<=12;
 const STATUSES=['Collection','For sale'],DEF_TAGS=['swirl'];let dupF=false,dupMode='exact';
 /* browse state: never saved, every visit starts with "Recently added" and no filters */
-const SORTS=[['added','Recently added','↓ newest','↑ oldest'],['graded','Recently graded','↓ newest','↑ oldest'],['name','Name','A→Z','Z→A'],['set','Set','A→Z','Z→A']];
+const SORTS=[['added','Recently added','↓ newest','↑ oldest'],['graded','Recently graded','↓ newest','↑ oldest'],['name','Name','A→Z','Z→A'],['set','Set','A→Z','Z→A'],['pop','Pop','↑ lowest','↓ highest']];
 let sortK='added',sortRev=false;
 const F={scan:new Set(),status:new Set(),cat:new Set(),tags:new Set(),tagAll:false,fav:false};
 /* default categories / tags the user deleted (Edit Slab → Edit list) stay hidden: localStorage slabvault_lists = {cats:[], tags:[]} */
@@ -383,7 +391,7 @@ const searched=()=>{const q=$('#q').value.trim().toLowerCase();return q?slabs.fi
 const nFilters=()=>F.scan.size+F.status.size+F.cat.size+F.tags.size+(F.fav?1:0);
 function sortSlabs(a){const r=sortRev?-1:1,byCert=(x,y)=>Number(x.cert)-Number(y.cert);
   const txt=(k)=>(x,y)=>{const p=(x[k]||'').trim(),q=(y[k]||'').trim();if(!p!==!q)return p?-1:1;return r*p.localeCompare(q,undefined,{sensitivity:'base',numeric:true})||byCert(x,y)};
-  const cmp=sortK==='graded'?(x,y)=>-r*byCert(x,y):sortK==='name'?txt('name'):sortK==='set'?txt('set'):(x,y)=>-r*((x.createdAt||0)-(y.createdAt||0))||byCert(x,y);
+  const cmp=sortK==='graded'?(x,y)=>-r*byCert(x,y):sortK==='name'?txt('name'):sortK==='set'?txt('set'):sortK==='pop'?(x,y)=>{const p=x.pop??null,q=y.pop??null;if((p==null)!==(q==null))return p==null?1:-1;return r*((p??0)-(q??0))||byCert(x,y)}:(x,y)=>-r*((x.createdAt||0)-(y.createdAt||0))||byCert(x,y);
   return a.sort(cmp)}
 const SCANV=[['psa','PSA scans'],['none','No scan or screenshot']],FLBL={scan:v=>(SCANV.find(x=>x[0]===v)||[,v])[1],status:v=>v,cat:v=>v||'No category',tags:v=>'#'+v};
 function drawBar(n){const sk=SORTS.find(x=>x[0]===sortK);$('#sortLbl').textContent=`${sk[1]} ${(sortRev?sk[3]:sk[2]).split(' ')[0]}`;/* short form on the button: "↓", "↑", "A→Z", "Z→A" */
@@ -493,11 +501,50 @@ function openDet(s){
   $('#dTitle').textContent=n?'New slab':'#'+s.cert;
   pend={};drawDImg(s);
   $('#dCert').value=s.cert;$('#dName').value=s.name;$('#dGrade').value=s.grade;$('#dNum').value=s.num||'';$('#dSet').value=s.set||'';$('#dPop').value=s.pop??'';showPopDate(s.popDate);dCat=s.cat||'';drawDTags();dTagz=[...(s.tags||[])];drawDTagz();
-  $('#dDel').style.display=n?'none':'';$('#dRmScan').style.display=s.scan||s.back?'':'none';pendPsa=null;resetPaste();psaState(s,n);$('#dStatus').value=s.status||'Collection';$('#dGrader').value=s.grader||(s.cert.length===10?'CGC':'PSA');
+  $('#dDel').style.display=n?'none':'';$('#dRmScan').style.display=s.scan||s.back?'':'none';pendPsa=null;resetPaste();psaState(s,n);$('#dList').open=false;$('#dStatus').value=s.status||'Collection';$('#dGrader').value=s.grader||(s.cert.length===10?'CGC':'PSA');
   $('#det').showModal();if(n)setTimeout(()=>$('#dCert').focus(),50);
 }
 /* "Pop as of" line under the Pop fields; hidden when no date is recorded */
 function showPopDate(d,note){const e=$('#dPopDate');e.textContent=d?`Pop as of ${d}${note||''}`:'';e.hidden=!d}
+/* Title & description (v3.22.0), built from the Edit Slab fields, offline, never stored.
+   Title: 80 chars max (eBay's limit), keywords in eBay's suggested order: year, Pokemon, set, card name, number, variant, grader + grade;
+   when too long, the least useful parts go first (pop, grade word, variant, year), then it is cut at a word.
+   Description: keyword-rich first line, one emoji line per spec, a question or "DM for details" (never a price), at most 5 hashtags. No cert number. */
+const PSA_WORD={'10':'Gem Mint','9':'Mint','8':'NM-MT','7':'NM','6':'EX-MT','5':'EX','4':'VG-EX','3':'VG','2':'Good','1.5':'Fair','1':'Poor'},TITLE_MAX=80;
+const capsFix=v=>(v=(v||'').trim())&&v===v.toUpperCase()&&/[A-Z]{3}/.test(v)?tcase(v):v;
+const fold=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function listingParts(){const g=id=>$(id).value.trim(),src=cur||{},pp=pendPsa||{};
+  const name=capsFix(g('#dName')),num=g('#dNum').replace(/^#/,''),set=capsFix(g('#dSet')),grade=g('#dGrade'),grader=$('#dGrader').value,
+    year=String(pp.year||src.year||'').trim(),pv=g('#dPop'),pop=pv===''?null:+pv.replace(/\D/g,''),cat=dCat||'',status=$('#dStatus').value;
+  const popDate=pendPsa||pop!==(src.pop??null)?today():src.popDate||'';
+  /* variant = PSA's brand/variety words not already in the set name ("Pokemon" dropped) */
+  const setW=new Set(fold(set).split(/[^a-z0-9]+/));
+  const variant=(pp.psaSet||src.psaSet||'').split(' · ').map(x=>capsFix(x).replace(/^pok[eé]mon\s*/i,'').split(/\s+/).filter(w=>w&&!setW.has(fold(w).replace(/[^a-z0-9]/g,'')))).filter(w=>w.some(x=>x.length>3)).map(w=>w.join(' ')).join(' ');
+  return{name,num,set,grade,grader,year,pop,popDate,cat,status,variant,word:grader==='PSA'?PSA_WORD[grade]||'':''}}
+function buildTitle(o){
+  const seg=[[3,o.year],[5,'Pokemon'],[6,o.set],[9,o.name],[7,o.num&&'#'+o.num],[2,o.variant],[10,[o.grader,o.grade].filter(Boolean).join(' ')],[4,o.word],[1,o.pop!=null&&o.grade?'Pop '+o.pop:'']].filter(x=>x[1]);
+  const join=a=>{const seen=new Set(),out=[];for(const[p,v]of a)for(const w of v.split(/\s+/)){const k=fold(w);if(p<9&&p!==7&&seen.has(k))continue;seen.add(k);out.push(w)}return out.join(' ')};
+  let a=seg.slice(),t=join(a);
+  while(t.length>TITLE_MAX){const low=a.filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0])[0];if(!low)break;a=a.filter(x=>x!==low);t=join(a)}
+  if(t.length>TITLE_MAX){/* only name + grade left: shorten the name, keep the grade */const gs=a.find(x=>x[0]===10),tail=gs?' '+gs[1]:'';let h=join(a.filter(x=>x!==gs)).slice(0,TITLE_MAX-tail.length+1);
+    h=h.lastIndexOf(' ')>20?h.slice(0,h.lastIndexOf(' ')):h.slice(0,TITLE_MAX-tail.length);t=h+tail}
+  return t}
+function buildDesc(o){const gr=[o.grader,o.grade].filter(Boolean).join(' '),cos=/cosmos/i.test([o.set,o.variant,o.cat].join(' '));
+  const card=[o.name,o.num&&'#'+o.num].filter(Boolean).join(' '),d=o.popDate&&new Date(o.popDate+'T12:00:00');
+  const hp=[card,o.set,o.grade&&gr+(o.word?' '+o.word.toUpperCase():'')].filter(Boolean),head=hp.length?'✨ '+hp.join(' · ')+' ✨':'';
+  const body=[card&&'🃏 Card: '+card,
+    o.set&&'📦 Set: '+o.set+(o.year?` (${o.year})`:''),
+    o.variant&&(cos?'🌌 ':'💎 ')+o.variant,
+    o.cat&&'🏷️ '+o.cat,
+    o.grade&&'🏆 Grade: '+gr+(o.word?' '+o.word:''),
+    o.pop!=null&&o.grade&&`📊 Pop ${o.pop} at ${gr}${d&&!isNaN(d)?' (as of '+d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+')':''}${o.pop<=10?' 🔥 Low pop':''}`].filter(Boolean).join('\n');
+  const ask=o.status==='For sale'?'💬 For sale or trade · DM for details 📩':'💬 Do you have this one in your collection?';
+  const nm=fold(o.name).split(/[^a-z0-9]+/).find(w=>w.length>2)||'',gt=/^\d+(\.5)?$/.test(o.grade)?fold(o.grader+o.grade).replace(/[^a-z0-9]/g,''):'';
+  const tags=[...new Set(['pokemontcg','pokemoncards',gt,nm,cos?'cosmosholo':'gradedcards'].filter(Boolean))].slice(0,5);
+  return[head,body,ask,tags.map(x=>'#'+x).join(' ')].filter(Boolean).join('\n\n')}
+function buildListing(){if(!$('#dList').open)return;const o=listingParts(),t=buildTitle(o),n=$('#dLN');
+  $('#dLTitle').value=t;n.textContent=`(${t.length}/${TITLE_MAX})`;n.classList.toggle('over',t.length>TITLE_MAX);$('#dLDesc').value=buildDesc(o)}
+async function copyField(el){try{await navigator.clipboard.writeText(el.value)}catch(e){el.focus();el.select();try{document.execCommand('copy')}catch(e2){}el.blur()}toast('Copied')}
 let dTagz=[];
 function drawDTagz(){const l=tagList();for(const t of dTagz)if(!l.includes(t))l.push(t);$('#dTagz').innerHTML=l.map(t=>`<button type="button" data-t="${esc(t)}" class="${dTagz.includes(t)?'on':''}">#${esc(t)}</button>`).join('')+`<button type="button" data-newt="1">+ New tag</button>`}
 $('#dTagz').onclick=e=>{const b=e.target.closest('button');if(!b)return;if($('#dTagz').classList.contains('editing')){if(b.dataset.t)delTag(b.dataset.t);return}
@@ -1169,6 +1216,8 @@ function resetPaste(){const b=$('#dPaste');b.className='pastebox';b.textContent=
 $('#dPaste').onfocus=()=>{if(!$('#dPaste').classList.contains('ok'))$('#dPaste').textContent=''};
 $('#dPaste').onblur=()=>{if(!$('#dPaste').textContent.trim())resetPaste()};
 $('#dPaste').addEventListener('input',()=>{const t=$('#dPaste').innerText;if(t.length>40&&!$('#dPaste').classList.contains('ok'))usePaste('',t)});
+for(const ev of['input','change','toggle'])$('#det').addEventListener(ev,buildListing,true);$('#dTags').addEventListener('click',()=>setTimeout(buildListing));
+$('#dLTCopy').onclick=()=>copyField($('#dLTitle'));$('#dLDCopy').onclick=()=>copyField($('#dLDesc'));
 $('#dPaste').addEventListener('paste',e=>{e.preventDefault();const cd=e.clipboardData;usePaste(cd.getData('text/html'),cd.getData('text/plain'))});
 function usePaste(h,t){t=t||'';const src=/<(?:html|head|body|meta|div|img)\b/i.test(t);
   const tx='<div>'+esc(t).split(/\r?\n/).map(l=>'<p>'+l+'</p>').join('')+'</div>';h=src?t:h?h+tx:tx;
@@ -1178,7 +1227,7 @@ function usePaste(h,t){t=t||'';const src=/<(?:html|head|body|meta|div|img)\b/i.t
   if(!typed&&o.cert)$('#dCert').value=o.cert;
   $('#dName').value=tcase(o.subject);if(o.num)$('#dNum').value=o.num;$('#dSet').value=o.variety||o.brand||$('#dSet').value;$('#dGrader').value='PSA';
   const g=(o.grade.match(/(\d+(\.5)?)(\s*\(\w+\))?\s*$/)||[]);const gr=g[1]?g[1]+(g[3]||''):(/authentic/i.test(o.grade)?'Authentic':'');if(gr)$('#dGrade').value=gr;
-  pendPsa={year:o.year,psaSet:[o.brand,o.variety].filter(Boolean).join(' · '),psaFront:o.front,psaBack:o.back};showPopDate(today(),' (after Save)');if(o.pop!=null)$('#dPop').value=o.pop;
+  pendPsa={year:o.year,psaSet:[o.brand,o.variety].filter(Boolean).join(' · '),psaFront:o.front,psaBack:o.back};showPopDate(today(),' (after Save)');if(o.pop!=null)$('#dPop').value=o.pop;buildListing();
   if(!dCat){const u=pendPsa.psaSet.toUpperCase();dCat=/PRIZE PACK/.test(u)?'Prize':/\bSVP\b|BLACK STAR/.test(u)?'Black Star':(o.year&&+o.year<=2010)?'Vintage':/STAMP|PURCHASE BONUS|STAFF|PRERELEASE/.test(u)?'Stamped':'';drawDTags()}
   b.className='pastebox ok';b.textContent=`Filled: ${[tcase(o.subject),o.num&&'#'+o.num,gr&&'PSA '+gr,o.year,o.pop!=null&&'pop '+o.pop,o.front&&'scan link found'].filter(Boolean).join(' · ')}.${o.pop==null?' Pop not in the copied text: type it below.':''} Check, then Save.`}
 /* ---------- read pasted PSA cert page text (details + scan links) ---------- */
