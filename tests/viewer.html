@@ -105,6 +105,13 @@
        await until(()=>dPsaTx.textContent==='PSA scans downloaded ✔');window.getPsaImg=old;r=st();
        ok('after Download: downloaded line, button gone',r[0]==='PSA scans downloaded ✔'&&!r[1]&&P[1].src==='psa'&&P[1].psaFront===L);det.close()
        psaBtnState();ok('Menu: all downloaded = green, disabled',psaImgs.textContent==='PSA scans downloaded ✔'&&psaImgs.disabled&&psaImgs.classList.contains('done'))}
+      /* v3.20.1: bulk download does at most 10 slabs per tap */
+      {const L='https://d1htnxwo4o0jhw.cloudfront.net/cert/91000099/small/bbbbbbbbbbbbbbbbbbbbbb.jpg',B=[];for(let i=0;i<12;i++)B.push(Object.assign(blank(String(91000100+i)),{name:'Batch '+i,psaFront:L}));slabs.push(...B);
+       const old=window.getPsaImg,oc=window.confirm;window.getPsaImg=async u=>u?{url:px,thumb:px}:null;window.confirm=()=>true;
+       const long=async f=>{for(let i=0;i<300&&!f();i++)await wait(50);return f()};psaBtnState();psaImgs.click();await long(()=>B.filter(s=>s.src==='psa').length===10);await wait(500);
+       ok('bulk: first tap saves 10 of 12',B.filter(s=>s.src==='psa').length===10);psaBtnState();ok('bulk: button says 2 left',psaImgs.textContent==='Download PSA scans (2 left)');psaBtnState();
+       psaImgs.click();await long(()=>B.every(s=>s.src==='psa'));ok('bulk: second tap saves the last 2',B.every(s=>s.src==='psa'));
+       window.getPsaImg=old;window.confirm=oc}
     }catch(e){R.push('FAIL exception: '+e.message+' '+(e.stack||'').split('\n')[1])}
     fetch('/result',{method:'POST',body:R.join('\n')+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none')}).catch(()=>{});
   },800));

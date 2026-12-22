@@ -293,7 +293,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <p id="storeInfo"></p>
     <h3>Advanced</h3>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.20.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.20.1</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -355,7 +355,8 @@ function trimBox(img){
     const k=W/w,p=3;t=Math.max(0,t-p);l=Math.max(0,l-p);b=Math.min(h-1,b+p);r=Math.min(w-1,r+p);
     return{sx:Math.round(l*k),sy:Math.round(t*k),sw:Math.round((r-l+1)*k),sh:Math.round((b-t+1)*k)};
   }catch(e){return full}}
-function prep(img){const box=trimBox(img),c=toCanvas(img,2400,box);return{url:c.toDataURL('image/jpeg',.88),thumb:toCanvas(c,420).toDataURL('image/jpeg',.8)}}
+/* canvases are emptied after use: big ones stay in memory until Firefox cleans up, and many in a row crashed the tab (v3.20.1) */
+function prep(img){const box=trimBox(img),c=toCanvas(img,2400,box),t=toCanvas(c,420),r={url:c.toDataURL('image/jpeg',.88),thumb:t.toDataURL('image/jpeg',.8)};c.width=c.height=t.width=t.height=0;return r}
 function setScan(s,p,side){if(side==='back'){s.back=p.url;return}s.scan=p.url;s.thumb=p.thumb;s.scanHash=hash(p.url)}
 
 const tcase=v=>v.toLowerCase().replace(/(^|[\s\-(/])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/'S\b/g,"'s").replace(/\bEx\b/g,'ex');
@@ -1093,23 +1094,27 @@ $('#svDl').onclick=async()=>{$('#saveDlg').close();const {files,miss}=await selF
    It only sees the public PSA image address. Removed in v3.18.1 by mistake, restored in v3.20.0. */
 const viaProxy=u=>'https://images.weserv.nl/?url='+encodeURIComponent(u);
 async function fetchBlob(u){for(const x of [u,viaProxy(u)]){try{const r=await fetch(x,{mode:'cors'});if(r.ok){const b=await r.blob();if(b.size>500)return b}}catch(e){}}return null}
-async function fetchSave(u){const b=await fetchBlob(u);if(!b)throw new Error('blocked');return prep(await loadBitmap(b))}
+async function fetchSave(u){const b=await fetchBlob(u);if(!b)throw new Error('blocked');const bm=await loadBitmap(b);try{return prep(bm)}finally{if(bm.close)bm.close()}}
 const imgOk=u=>new Promise(res=>{const i=new Image();i.onload=()=>res(i.naturalWidth>0);i.onerror=()=>res(false);i.src=u});
 async function getPsaImg(u){if(!u)return null;const big=u.replace('/small/','/large/');
   for(const x of [big,u]){try{return await fetchSave(x)}catch(e){}}
   for(const x of [big,u]){if(await imgOk(x))return{url:x,thumb:u,online:true}}
   return null}
+const PSA_BATCH=10,PSA_TRIED=new Set();/* tried this session: a slab that fails doesn't block the next batch */
 $('#psaImgs').onclick=async()=>{
-  const todo=slabs.filter(s=>s.psaFront&&s.src!=='psa');
+  /* at most PSA_BATCH slabs per tap, with a pause between slabs: 99 in a row ran a phone out of memory (v3.20.1) */
+  const left=slabs.filter(s=>s.psaFront&&s.src!=='psa'),todo=left.filter(s=>!PSA_TRIED.has(s.id)).slice(0,PSA_BATCH);
+  if(left.length&&!todo.length)return toast(`${left.length} PSA scan(s) could not be saved this time: reload the app later and try again`,6000);
   if(!todo.length)return toast(slabs.some(s=>s.psaFront)?'All PSA scans already downloaded':'No scan links in your list yet: Update from CSV with a file that has IMG_FRONT / IMG_BACK',5000);
-  if(!confirm(`Download official PSA scans for ${todo.length} slab(s)? Needs internet. A screenshot is replaced only if the download works.`))return;$('#menu').close();
+  if(!confirm(`Download official PSA scans for ${todo.length} slab(s)${left.length>todo.length?` (${left.length} left in all: tap again for the next ones)`:''}? Needs internet. A screenshot is replaced only if the download works.`))return;$('#menu').close();
   let saved=0,linked=0,fail=0;
-  for(const [i,s] of todo.entries()){toast(`PSA scans ${i+1}/${todo.length}…`,0);
+  for(const [i,s] of todo.entries()){toast(`PSA scans ${i+1}/${todo.length}…`,0);PSA_TRIED.add(s.id);
     const f=await getPsaImg(s.psaFront);if(!f||(f.online&&s.scan&&s.src==='photo')){fail++;continue}
     setScan(s,f);s.online=!!f.online;s.src=f.online?'psa-link':'psa';f.online?linked++:saved++;
     const b=await getPsaImg(s.psaBack);if(b)s.back=b.url;
-    s.updatedAt=Date.now();await putS(s);if(i%4===3)render()}
-  render();toast(`${saved} scan(s) saved on this device${linked?` · ${linked} could only be linked (collage won't use them) — try again later`:''}${fail?` · ${fail} failed`:''}`,9000)};
+    s.updatedAt=Date.now();await putS(s);if(i%4===3)render();await new Promise(r=>setTimeout(r,300))}
+  const rest=slabs.filter(s=>s.psaFront&&s.src!=='psa').length;
+  render();toast(`${saved} scan(s) saved on this device${rest?` · ${rest} left: Menu → Download PSA scans again`:''}${linked?` · ${linked} could only be linked (collage won't use them) — try again later`:''}${fail?` · ${fail} failed`:''}`,9000)};
 
 /* ---------- PSA scans by cert (online, opt-in) ---------- */
 /* ---------- cert pages (PSA / CGC) ---------- */
