@@ -1,0 +1,58 @@
+<script>
+(function(){
+  const R=[];const ok=(n,c)=>R.push((c?'PASS ':'FAIL ')+n);
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  /* made-up pictures: a small JPEG and a PNG drawn on a canvas */
+  const pic=(type,col)=>{const c=document.createElement('canvas');c.width=60;c.height=100;const g=c.getContext('2d');g.fillStyle=col;g.fillRect(0,0,60,100);return c.toDataURL(type,.9)};
+  /* read a store-only ZIP back: names, sizes, CRC, first bytes */
+  async function unzip(blob){const b=new Uint8Array(await blob.arrayBuffer()),v=new DataView(b.buffer);let e=b.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+    const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);const out=[];
+    for(let i=0;i<n;i++){if(v.getUint32(p,true)!==0x02014b50)throw new Error('bad central entry');const crc=v.getUint32(p+16,true),size=v.getUint32(p+24,true),nl=v.getUint16(p+28,true),off=v.getUint32(p+42,true),name=new TextDecoder().decode(b.subarray(p+46,p+46+nl));
+      if(v.getUint32(off,true)!==0x04034b50)throw new Error('bad local header');const ln=v.getUint16(off+26,true),data=b.subarray(off+30+ln,off+30+ln+size);
+      out.push({name,size,crcOk:crc32(data)===crc,jpeg:data[0]===0xFF&&data[1]===0xD8});p+=46+nl}
+    return out}
+  addEventListener('load',()=>setTimeout(async()=>{
+    try{
+      for(let i=0;i<50&&mode==='';i++)await wait(100);
+      if(mode!=='idb')throw new Error('no idb');
+      /* never really download during a test */
+      let dl=[];const oc=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.download){dl.push(this.download);return}return oc.call(this)};
+      ok('Menu button and select-bar ZIP button exist',!!$('#zipAll')&&!!$('#zipSel'));
+      ok('version label v3.21.0',$('#appVer').textContent==='v3.21.0');
+      ok('help mentions the ZIP',/Download all scans \(ZIP\)/.test($('#about').textContent));
+      const J=pic('image/jpeg','#c33'),J2=pic('image/jpeg','#33c'),P=pic('image/png','#3c3');
+      const mk=(cert,o)=>Object.assign(blank(cert),o);
+      const S=[
+        mk('11111111',{name:'A',scan:J,back:J2,src:'psa'}),
+        mk('22222222',{name:'B',scan:P,src:'photo'}),          /* PNG front, no back */
+        mk('33333333',{name:'C'}),                             /* no scan */
+        mk('11111111',{name:'A dup',scan:J,src:'photo'}),       /* duplicate cert */
+        mk('44444444',{name:'D',back:J2,src:'photo'}),          /* back only */
+      ];
+      slabs.push(...S);await write('slabs',S);render();
+      const before=JSON.stringify(slabs);
+      const z=await zipScans(slabs);
+      ok('one download, dated name (got '+dl.join(',')+')',dl.length===1&&/^slab-vault-scans-\d{4}-\d\d-\d\d\.zip$/.test(dl[0]));
+      const f=await unzip(z),names=f.map(x=>x.name).sort().join(',');
+      ok('names (got '+names+')',names==='11111111-b.jpg,11111111-f-2.jpg,11111111-f.jpg,22222222-f.jpg,44444444-b.jpg');
+      ok('every CRC matches',f.every(x=>x.crcOk));
+      ok('every file is a JPEG (PNG converted)',f.every(x=>x.jpeg));
+      const jb=(await (await fetch(J)).blob()).size;
+      ok('stored JPEG copied as-is',f.find(x=>x.name==='11111111-f.jpg').size===jb);
+      ok('summary toast counts the slab without scan',/4 slab\(s\), 5 image\(s\).*1 without scan/.test($('#toast').textContent));
+      ok('slabs unchanged',JSON.stringify(slabs)===before);
+      /* select bar: only the selected slabs */
+      dl=[];setSel(true);sel.add(S[1].id);sel.add(S[2].id);updSel();
+      ok('ZIP button visible in the select bar',$('#zipSel').offsetParent!==null);
+      await new Promise(r=>{$('#zipSel').onclick();let n=0;const t=setInterval(()=>{if(!zipBusy&&dl.length||++n>50){clearInterval(t);r()}},100)});
+      ok('select ZIP: one download named -selected (got '+dl.join(',')+')',dl.length===1&&/-selected\.zip$/.test(dl[0]));
+      ok('select ZIP summary: 1 slab, 1 image, 1 without scan',/1 slab\(s\), 1 image\(s\).*1 without scan/.test($('#toast').textContent));
+      setSel(false);
+      dl=[];await zipScans([S[2]]);ok('no scan at all: nothing downloaded',dl.length===0&&/no scan yet/.test($('#toast').textContent));
+      HTMLAnchorElement.prototype.click=oc;
+    }catch(e){R.push('FAIL exception: '+e.message)}
+    if(window.__e.length)R.push('FAIL page errors');
+    fetch('/result',{method:'POST',body:R.join('\n')+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none')}).catch(()=>{});
+  },300));
+})();
+</script>

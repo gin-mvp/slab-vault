@@ -79,7 +79,7 @@
       click(b1.querySelector('.cert'));ok('tap selects card, other card untouched',sel.size===1&&cOf('22222222').classList.contains('sel')&&cOf('11111111')===a1&&a1.querySelector('img')===img1);
       click(cOf('22222222').querySelector('.cert'));ok('tap again unselects',sel.size===0&&!cOf('22222222').classList.contains('sel'));
       const bar=[...document.querySelectorAll('#fabSel button')].map(b=>b.id).join(',');
-      ok('select bar: Collage, Save images first and yellow',bar.startsWith('storySel,saveSel,tagSelBtn')&&storySel.classList.contains('pri')&&saveSel.classList.contains('pri')&&!tagSelBtn.classList.contains('pri'));
+      ok('select bar: Collage, Save images first and yellow',bar.startsWith('storySel,saveSel,zipSel,tagSelBtn')&&!zipSel.classList.contains('pri')&&storySel.classList.contains('pri')&&saveSel.classList.contains('pri')&&!tagSelBtn.classList.contains('pri'));
       const b2=cOf('22222222');
       click(selDone);ok('Done keeps card elements',cOf('11111111')===a1);
       click(cOf('11111111').querySelector('.fav'));await wait(50);ok('fav toggle redraws that card only',cOf('11111111')!==a1&&!cOf('11111111').querySelector('.fav').classList.contains('on')&&cOf('22222222')===b2);

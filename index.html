@@ -148,7 +148,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
   <div class="dh"><h2>Filter <span class="sub" id="filtCount"></span></h2><span style="display:flex;gap:6px"><button type="button" id="filtClear">Clear all</button><button type="button" data-close>✕</button></span></div>
   <div class="db" id="filtBody"></div>
 </dialog>
-<div class="fab" id="fabSel" style="display:none"><span id="selCount">0</span><button class="pri" id="storySel">Collage</button><button class="pri" id="saveSel">Save images</button><button id="tagSelBtn">Category</button><button id="statSelBtn">Status</button><button id="tagzSelBtn">Tags</button><button id="delSel" class="dan">Delete</button><button id="selAll">All</button><button id="selDone">Done</button></div>
+<div class="fab" id="fabSel" style="display:none"><span id="selCount">0</span><button class="pri" id="storySel">Collage</button><button class="pri" id="saveSel">Save images</button><button id="zipSel">ZIP</button><button id="tagSelBtn">Category</button><button id="statSelBtn">Status</button><button id="tagzSelBtn">Tags</button><button id="delSel" class="dan">Delete</button><button id="selAll">All</button><button id="selDone">Done</button></div>
 <dialog id="askDlg"><form method="dialog" class="db"><h2 id="askT" style="margin:0;font-size:17px"></h2><p id="askMsg" style="margin:0;white-space:pre-line;line-height:1.45"></p><div class="btns"><button value="no" id="askNo">Cancel</button><button value="yes" class="dan solid" id="askYes">Delete</button></div></form></dialog>
 <dialog id="bulkTg">
   <div class="dh"><h2 id="btTitle">Tags</h2><button type="button" data-close>✕</button></div>
@@ -268,6 +268,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <p>Each device, and each browser on the same device, has its <b>own separate vault</b>. Slabs saved on your phone don't appear on your laptop, and nobody else can see them.</p>
     <h3>Moving the latest version (e.g. phone → laptop)</h3>
     <p>1. On the phone: ☰ → <b>Save backup file</b> (everything, scans included). Firefox asks to confirm; the file goes to Downloads.<br>2. Send the file to the laptop (cable, Drive, email…).<br>3. On the laptop: ☰ → <b>Restore backup</b>. This <b>replaces</b> the whole vault there (no merge).</p>
+    <p>Scans only, as pictures named &lt;cert&gt;-f.jpg / &lt;cert&gt;-b.jpg: ☰ → <b>Download all scans (ZIP)</b>, or Select → <b>ZIP</b>. That is not a backup: it can't be restored.</p>
     <p>Details only, without images: <b>Download CSV</b> / <b>Update from CSV</b>. Collage settings and logos are not in backups.</p>
     <h3>Don't lose it</h3>
     <p>Clearing this site's data, clearing the browser's storage, or uninstalling the browser deletes all four parts above. Private/incognito windows don't keep anything. Save a backup regularly.</p>
@@ -287,13 +288,15 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Scans</h3>
     <button id="psaImgs">Download PSA scans</button>
     <p>Replaces screenshots with the official PSA scans for every slab that has a scan link.</p>
+    <button id="zipAll">Download all scans (ZIP)</button>
+    <p>One file with &lt;cert&gt;-f.jpg and &lt;cert&gt;-b.jpg for every slab: the PSA scans, or your own pictures when there is no PSA link. To zip only some slabs: Select → ZIP.</p>
     <h3>Backup (scans included)</h3>
     <button id="bkBtn">Save backup file</button>
     <button id="rsBtn">Restore backup…</button>
     <p id="storeInfo"></p>
     <h3>Advanced</h3>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.20.1</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.21.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -1086,6 +1089,46 @@ $('#svShare').onclick=async()=>{$('#saveDlg').close();const {files,miss}=await s
   try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files});toast(`${files.length} shared${miss?` · ${miss} skipped`:''}`)}else{toast('Sharing not supported here — downloading instead',3000);await dlFiles(files)}}catch(e){if(e.name!=='AbortError')toast('Share failed: '+e.message,5000)}};
 async function dlFiles(files){for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();await new Promise(r=>setTimeout(r,350));URL.revokeObjectURL(a.href);a.remove()}toast(`${files.length} image(s) downloaded — Gallery → Download`,5000)}
 $('#svDl').onclick=async()=>{$('#saveDlg').close();const {files,miss}=await selFiles();if(!files.length)return toast('No image could be prepared',5000);await dlFiles(files);if(miss)setTimeout(()=>toast(`${miss} scan(s) skipped (online-only)`,4000),5200)};
+/* ---------- scans ZIP (v3.21.0, ROADMAP 16): <cert>-f.jpg / <cert>-b.jpg per slab, one file = one download prompt ----------
+   Picture bytes are copied as stored (no decoding, no quality loss): decoding many pictures is what crashed the phone (v3.20.1).
+   Per side: PSA scan when there is a link not yet downloaded, else the stored scan (downloaded PSA scan, or the user's own picture). */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=~0;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return(~c)>>>0}
+function zipBlob(files){/* files: [{name, blob, crc, size}] -> ZIP without compression (JPEGs don't shrink) */
+  const d=new Date(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  const parts=[],cen=[],enc=new TextEncoder();let off=0;
+  for(const f of files){const nm=enc.encode(f.name),h=new DataView(new ArrayBuffer(30)),c=new DataView(new ArrayBuffer(46));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,f.crc,true);h.setUint32(18,f.size,true);h.setUint32(22,f.size,true);h.setUint16(26,nm.length,true);
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);c.setUint32(16,f.crc,true);c.setUint32(20,f.size,true);c.setUint32(24,f.size,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    parts.push(h,nm,f.blob);cen.push(c,nm);off+=30+nm.length+f.size}
+  const cs=cen.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e],{type:'application/zip'})}
+async function asJpeg(b){/* a stored picture that isn't a JPEG (old imports) is converted once, so the .jpg name is true */
+  const head=new Uint8Array(await b.slice(0,3).arrayBuffer());if(head[0]===0xFF&&head[1]===0xD8&&head[2]===0xFF)return b;
+  const bm=await loadBitmap(b);try{const c=toCanvas(bm,99999);const out=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));c.width=c.height=0;return out}finally{if(bm.close)bm.close()}}
+async function zipSide(url,link){/* link = PSA link not downloaded yet: tried first (large, then small) */
+  const srcs=link?[link.replace('/small/','/large/'),link,url]:[url];
+  for(const u of srcs){if(!u)continue;try{const b=await srcBlob(u);/* a tiny online answer is an error page */if(b&&(b.size>500||!/^https?:/.test(u)))return await asJpeg(b)}catch(e){}}return null}
+let zipBusy=false;
+async function zipScans(list,label){
+  if(zipBusy)return toast('Already packing scans…');
+  const todo=list.filter(s=>s.scan||s.back||s.psaFront);if(!todo.length)return toast(list.length?'These slabs have no scan yet':'No slabs yet',4000);
+  zipBusy=true;const files=[],used=new Set();let none=0,miss=0;
+  try{
+    for(const [i,s] of todo.entries()){toast(`Packing scans ${i+1} / ${todo.length}…`,0);
+      const nl=s.src!=='psa',fr=await zipSide(s.scan,nl&&s.psaFront),bk=await zipSide(s.back,nl&&s.psaBack);
+      if(!fr&&!bk){none++;continue}if((s.scan||s.psaFront)&&!fr||(s.back||s.psaBack)&&!bk)miss++;
+      let base=okCert(s.cert)?s.cert:'slab',k=1;while(used.has(base+(k>1?'-'+k:'')))k++;base+=k>1?'-'+k:'';used.add(base);
+      for(const [b,side] of [[fr,'f'],[bk,'b']])if(b)files.push({name:`${base.replace(/(-\d+)?$/,m=>'-'+side+m)}.jpg`,blob:b,size:b.size,crc:crc32(new Uint8Array(await b.arrayBuffer()))})}
+    if(!files.length)return toast('No scan could be prepared (offline?)',5000);
+    const z=zipBlob(files),a=document.createElement('a');a.href=URL.createObjectURL(z);a.download=`slab-vault-scans-${today()}${label?'-'+label:''}.zip`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);
+    const sk=list.length-todo.length+none;
+    toast(`${todo.length-none} slab(s), ${files.length} image(s) in the ZIP${sk?` · ${sk} without scan`:''}${miss?` · ${miss} with a side missing`:''}`,7000);
+    return z}
+  finally{zipBusy=false}}
+$('#zipAll').onclick=()=>{$('#menu').close();zipScans(slabs)};
+$('#zipSel').onclick=()=>{if(!sel.size)return toast('Tap slabs to select them first');zipScans(slabs.filter(s=>sel.has(s.id)),'selected')};
 
 /* ---------- PSA scans from list links (no API) ---------- */
 /* PSA's image server (cloudfront) only sometimes lets web apps save its pictures: whether its answer carries
