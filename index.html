@@ -271,7 +271,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Don't lose it</h3>
     <p>Clearing this site's data, clearing the browser's storage, or uninstalling the browser deletes all four parts above. Private/incognito windows don't keep anything. Save a backup regularly.</p>
     <h3>The only internet use</h3>
-    <p>When you download PSA scans, the app fetches the pictures from PSA's image server (or the images.weserv.nl image proxy). Only the picture address is sent, never your list.</p>
+    <p>When you download PSA scans, the app fetches the pictures straight from PSA's image server. Only the picture address is sent, never your list. No other website is contacted.</p>
     <p>The <b>PSA page</b> button in Edit Slab only opens that website (or its app).</p>
   </div>
 </dialog>
@@ -293,7 +293,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.18.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.18.1</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -845,7 +845,7 @@ const BGS=['#0f1115','#000000','#ffffff','#f1e9da','#e0b84a','#7a1f2b','#1d3557'
 const FMT={story:[1080,1920,'Story 9:16'],post:[1080,1350,'Post 4:5'],square:[1080,1080,'Square 1:1']};
 const LY={tpl:'auto',fmt:'story',slots:[],bg:'#0f1115',scene:'spot',fx:{shadow:true},seed:1,slot:0,deco:null,free:{},zTop:0,photo:null,photoOn:false,photoThumb:'',logo:{id:null,x:.83,y:.87,w:.26},logoR:null},lyC=$('#lyCanvas'),imgCache=new Map(),AR=.6;
 function loadOne(src,cors){return new Promise((res,rej)=>{const im=new Image();if(cors)im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=rej;im.src=src})}
-function loadImg(src){if(!imgCache.has(src))imgCache.set(src,/^https?:/.test(src)?loadOne(src,true).catch(()=>loadOne(viaProxy(src),true)).catch(()=>loadOne(src,false)):loadOne(src,false));return imgCache.get(src)}
+function loadImg(src){if(!imgCache.has(src))imgCache.set(src,/^https?:/.test(src)?loadOne(src,true).catch(()=>loadOne(src,false)):loadOne(src,false));return imgCache.get(src)}
 const rnd=seed=>{let a=seed*9301+49297;return()=>{a=(a*16807)%2147483647;return(a&0xffff)/65536}};
 const hex2=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]};
 const mix=(h,t,f)=>{const a=hex2(h),b=t==='w'?[255,255,255]:[0,0,0];return`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(',')})`};
@@ -1087,10 +1087,9 @@ async function dlFiles(files){for(const f of files){const a=document.createEleme
 $('#svDl').onclick=async()=>{$('#saveDlg').close();const {files,miss}=await selFiles();if(!files.length)return toast('No image could be prepared',5000);await dlFiles(files);if(miss)setTimeout(()=>toast(`${miss} scan(s) skipped (online-only)`,4000),5200)};
 
 /* ---------- PSA scans from list links (no API) ---------- */
-/* PSA's image server doesn't let web apps read its pictures, so they could only be linked (no collage, no saving).
-   Fallback: fetch them through images.weserv.nl, a public open-source image proxy that allows it. It only sees the public PSA image address. */
-const viaProxy=u=>'https://images.weserv.nl/?url='+encodeURIComponent(u);
-async function fetchBlob(u){for(const x of [u,viaProxy(u)]){try{const r=await fetch(x,{mode:'cors'});if(r.ok){const b=await r.blob();if(b.size>500)return b}}catch(e){}}return null}
+/* PSA's image server lets web apps download its scans directly (Access-Control-Allow-Origin: *, checked 2026-12-22).
+   The images.weserv.nl proxy fallback was removed in v3.18.1: the app only ever contacts PSA. */
+async function fetchBlob(u){try{const r=await fetch(u,{mode:'cors'});if(r.ok){const b=await r.blob();if(b.size>500)return b}}catch(e){}return null}
 async function fetchSave(u){const b=await fetchBlob(u);if(!b)throw new Error('blocked');return prep(await loadBitmap(b))}
 const imgOk=u=>new Promise(res=>{const i=new Image();i.onload=()=>res(i.naturalWidth>0);i.onerror=()=>res(false);i.src=u});
 async function getPsaImg(u){if(!u)return null;const big=u.replace('/small/','/large/');
@@ -1162,7 +1161,7 @@ for(const id of ["q","pkQ","laQ"])$("#"+id).value="";
   try{db=await idbOpen();slabs=await all('slabs');mode='idb'}catch(e){mode='mem'}
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   try{localStorage.removeItem('relay');localStorage.removeItem('slabvault_autonew')}catch(e){} /* settings of removed features (relay, bulk photo import) */
-  $('#storeInfo').textContent=mode==='idb'?'Your data and collage logos stay on this device (logos aren’t in backups). Only downloading PSA scans contacts outside image servers: PSA page just opens that site.':'Storage unavailable in this browser.';
+  $('#storeInfo').textContent=mode==='idb'?'Your data and collage logos stay on this device (logos aren’t in backups). Only downloading PSA scans goes online, straight to PSA’s image server; PSA page just opens that site.':'Storage unavailable in this browser.';
   if(mode!=='idb'){$('#warn').textContent='This browser can’t save data from this file. Use ☰ → Save backup before closing.';$('#warn').style.display='block'}
   (async()=>{for(const s of slabs){if(s.scan&&!s.thumb&&s.scan.startsWith('data:')){try{const im=await loadImg(s.scan);s.thumb=toCanvas(im,420).toDataURL('image/jpeg',.8);await putS(s)}catch(e){}}}render()})();
   if(location.protocol==='https:'){
