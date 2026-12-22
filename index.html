@@ -100,6 +100,7 @@ input[type=range]{padding:0;width:100%;accent-color:var(--acc);border:0;backgrou
 .menu{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .menu h3{font-size:12px;color:var(--mut);margin:8px 0 0;text-transform:uppercase;letter-spacing:.04em}
 .menu p{margin:0;font-size:13px;color:var(--mut)}
+.psast{display:flex;align-items:center;gap:8px;margin:2px 0;font-size:14px;color:var(--mut)}.psast.ok{color:var(--grn)}.psast[hidden]{display:none}.psahelp{margin:0;font-size:13px;color:var(--mut)}
 .qbtn{width:24px;height:24px;padding:0;border-radius:50%;font-size:13px;font-weight:700;line-height:1;flex:none}
 .about p{margin:0;font-size:14px;line-height:1.45}.about b{color:var(--tx)}.about h3{font-size:12px;color:var(--mut);margin:6px 0 0;text-transform:uppercase;letter-spacing:.04em}.about .where{width:100%;border-collapse:collapse;font-size:13px;line-height:1.35}.about .where td{border-top:1px solid var(--line);padding:7px 4px;vertical-align:top}.about .where td:first-child{width:38%}.about .where span{color:var(--mut);font-size:11px}
 .warn{background:#3a1d18;color:#ffb4a8;padding:8px 12px;font-size:13px;display:none}
@@ -183,6 +184,8 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <div class="big" id="dImg"></div>
     <div class="btns"><button id="dWeb">PSA page</button><button id="dSetScan">Front scan</button><button id="dSetBack">Back scan</button></div>
     <div id="dPaste" class="pastebox" contenteditable="true" aria-label="Paste PSA page text"></div>
+    <p id="dPsaSt" class="psast" hidden><span id="dPsaTx"></span><button type="button" id="dPsaQ" class="qbtn" aria-label="About PSA scans" aria-expanded="false">?</button></p>
+    <p id="dPsaHelp" class="psahelp" hidden></p>
     <div class="btns"><button id="dDlPsa">Download PSA scan</button><button id="dRmScan">Remove scans</button></div>
     <label>Cert #<input id="dCert" inputmode="numeric" autocomplete="off"></label>
     <label>Card<input id="dName"></label>
@@ -289,7 +292,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.15.1</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.16.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -482,7 +485,7 @@ function openDet(s){
   $('#dTitle').textContent=n?'New slab':'#'+s.cert;
   pend={};drawDImg(s);
   $('#dCert').value=s.cert;$('#dName').value=s.name;$('#dGrade').value=s.grade;$('#dNum').value=s.num||'';$('#dSet').value=s.set||'';$('#dPop').value=s.pop??'';$('#dPopH').value=s.popHigher??'';showPopDate(s.popDate);dCat=s.cat||'';drawDTags();dTagz=[...(s.tags||[])];drawDTagz();
-  $('#dDel').style.display=n?'none':'';$('#dRmScan').style.display=s.scan||s.back?'':'none';pendPsa=null;resetPaste();$('#dDlPsa').style.display=!n&&s.psaFront?'':'none';$('#dStatus').value=s.status||'Collection';$('#dGrader').value=s.grader||(s.cert.length===10?'CGC':'PSA');
+  $('#dDel').style.display=n?'none':'';$('#dRmScan').style.display=s.scan||s.back?'':'none';pendPsa=null;resetPaste();psaState(s,n);$('#dStatus').value=s.status||'Collection';$('#dGrader').value=s.grader||(s.cert.length===10?'CGC':'PSA');
   $('#det').showModal();if(n)setTimeout(()=>$('#dCert').focus(),50);
 }
 /* "Pop as of" line under the Pop fields; hidden when no date is recorded */
@@ -637,6 +640,16 @@ $('#rsBtn').onclick=async()=>{
 };
 $('#menuBtn').onclick=()=>{$('#menu').showModal()};
 $('#aboutBtn').onclick=()=>{$('#about').showModal()};
+/* Edit Slab: one line about the slab's PSA scans (v3.16.0). PSA certs only; links come from a CSV (no lookup yet, ROADMAP 14). */
+const PSA_HELP={done:"PSA's scans are saved in the app. Their links stay in your CSV export (IMG_FRONT / IMG_BACK).",
+  avail:"Download PSA scan saves PSA's pictures in the app, so you can use them in collages and Save image, even offline.",
+  none:"PSA scan links can't be looked up yet. Meanwhile, add your own pictures: Front scan / Back scan above, + Add scan on the card, or Replace in the viewer. If you have a CSV with IMG_FRONT / IMG_BACK links, Menu → Update from CSV adds them."};
+function psaState(s,n){const st=$('#dPsaSt'),psa=(s.grader||(s.cert.length===10?'CGC':'PSA'))==='PSA';
+  const k=n||!psa?'':s.psaFront?(s.src==='psa'?'done':'avail'):'none';
+  st.hidden=!k;st.classList.toggle('ok',k==='done'||k==='avail');$('#dPsaTx').textContent=k==='done'?'PSA scans downloaded ✔':k==='avail'?'Scan URLs available ✔':'Scan URLs currently unavailable';
+  $('#dPsaHelp').textContent=PSA_HELP[k]||'';$('#dPsaHelp').hidden=true;$('#dPsaQ').setAttribute('aria-expanded','false');
+  $('#dDlPsa').style.display=k==='avail'?'':'none'}
+$('#dPsaQ').onclick=()=>{const p=$('#dPsaHelp'),open=p.hidden;p.hidden=!open;$('#dPsaQ').setAttribute('aria-expanded',open)};
 $('#csvHelpBtn').onclick=()=>{const p=$('#csvHelp'),open=p.hidden;p.hidden=!open;$('#csvHelpBtn').setAttribute('aria-expanded',open)};
 $('#wipe').onclick=async()=>{if(!confirm('Delete ALL slabs and scans on this device?')||!confirm('Really delete everything?'))return;
   slabs=[];await write('slabs',[],[],true);await write('queue',[],[],true);$('#menu').close();render()};

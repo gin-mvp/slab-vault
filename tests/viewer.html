@@ -87,6 +87,22 @@
        ok('long-press saves with cert names: '+got.map(f=>f.name).join(', '),ims.length===2&&got[0].name===c+'-f.jpg'&&got[1].name===c+'-b.jpg'&&got.every(f=>f.size>0));
        ok('no eBay listing left',!document.getElementById('dEbay')&&!document.getElementById('ebay'))}
       det.close();closeOverlay();
+      /* v3.16.0: PSA scan status line in Edit Slab (made-up certs and links) */
+      {const L='https://d1htnxwo4o0jhw.cloudfront.net/cert/91000013/small/aaaaaaaaaaaaaaaaaaaaaa.jpg',
+         P=[Object.assign(blank('91000011'),{name:'Done',psaFront:L,src:'psa',scan:px}),Object.assign(blank('91000012'),{name:'Avail',psaFront:L,psaBack:L}),
+            Object.assign(blank('91000013'),{name:'None'}),Object.assign(blank('9100000014'),{name:'Cgc'})];slabs.push(...P);
+       const st=()=>[shown(dPsaSt)?dPsaTx.textContent:'',shown(dDlPsa),dPsaSt.classList.contains('ok')];
+       openDet(P[0]);await wait(30);let r=st();ok('downloaded: line, no button ('+r[0]+')',r[0]==='PSA scans downloaded ✔'&&!r[1]&&r[2]);det.close();
+       openDet(P[2]);await wait(30);r=st();ok('no links: unavailable line, no button',r[0]==='Scan URLs currently unavailable'&&!r[1]&&!r[2]);
+       ok('? folded on open',!shown(dPsaHelp)&&dPsaQ.getAttribute('aria-expanded')==='false');
+       dPsaQ.click();await wait(20);ok('? opens the own-pictures help',shown(dPsaHelp)&&/Front scan/.test(dPsaHelp.textContent)&&/Update from CSV/.test(dPsaHelp.textContent));det.close();
+       openDet(P[2]);await wait(20);ok('? folded again on reopen',!shown(dPsaHelp));det.close();
+       openDet(P[3]);await wait(30);r=st();ok('CGC: no line, no button',r[0]===''&&!r[1]);det.close();
+       openDet();await wait(30);r=st();ok('new slab: no line, no button',r[0]===''&&!r[1]);det.close();
+       openDet(P[1]);await wait(30);r=st();ok('links: available line + Download',r[0]==='Scan URLs available ✔'&&r[1]&&r[2]);
+       const old=window.getPsaImg;window.getPsaImg=async u=>u?{url:px,thumb:px}:null;dDlPsa.click();
+       await until(()=>dPsaTx.textContent==='PSA scans downloaded ✔');window.getPsaImg=old;r=st();
+       ok('after Download: downloaded line, button gone',r[0]==='PSA scans downloaded ✔'&&!r[1]&&P[1].src==='psa'&&P[1].psaFront===L);det.close()}
     }catch(e){R.push('FAIL exception: '+e.message+' '+(e.stack||'').split('\n')[1])}
     fetch('/result',{method:'POST',body:R.join('\n')+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none')}).catch(()=>{});
   },800));
