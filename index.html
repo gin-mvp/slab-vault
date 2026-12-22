@@ -101,6 +101,7 @@ input[type=range]{padding:0;width:100%;accent-color:var(--acc);border:0;backgrou
 .menu{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .menu h3{font-size:12px;color:var(--mut);margin:8px 0 0;text-transform:uppercase;letter-spacing:.04em}
 .menu p{margin:0;font-size:13px;color:var(--mut)}
+#psaImgs.done:disabled{opacity:1;color:var(--grn);border-color:var(--grn)}
 .psast{display:flex;align-items:center;gap:8px;margin:2px 0;font-size:14px;color:var(--mut)}.psast.ok{color:var(--grn)}.psast[hidden]{display:none}.psahelp{margin:0;font-size:13px;color:var(--mut)}
 .qbtn{width:24px;height:24px;padding:0;border-radius:50%;font-size:13px;font-weight:700;line-height:1;flex:none}
 .about p{margin:0;font-size:14px;line-height:1.45}.about b{color:var(--tx)}.about h3{font-size:12px;color:var(--mut);margin:6px 0 0;text-transform:uppercase;letter-spacing:.04em}.about .where{width:100%;border-collapse:collapse;font-size:13px;line-height:1.35}.about .where td{border-top:1px solid var(--line);padding:7px 4px;vertical-align:top}.about .where td:first-child{width:38%}.about .where span{color:var(--mut);font-size:11px}
@@ -284,7 +285,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Share</h3>
     <button id="storyBtn">Collage</button>
     <h3>Scans</h3>
-    <button id="psaImgs">Download PSA scans (slabs with scan links)</button>
+    <button id="psaImgs">Download PSA scans</button>
     <p>Replaces screenshots with the official PSA scans for every slab that has a scan link.</p>
     <h3>Backup (scans included)</h3>
     <button id="bkBtn">Save backup file</button>
@@ -649,7 +650,10 @@ $('#rsBtn').onclick=async()=>{
   slabs=d.slabs.map(s=>Object.assign(blank(s.cert),s,{scan:s.scan||(s.imgs&&s.imgs[0])||null}));/* any d.queue in older backups is ignored */
   await write('slabs',slabs,[],true);await write('queue',[],[],true);$('#menu').close();render();toast('Restored '+slabs.length+' slabs');
 };
-$('#menuBtn').onclick=()=>{$('#menu').showModal()};
+/* Menu "Download PSA scans" shows what is left (v3.20.0): N to download, or done / no links, disabled */
+function psaBtnState(){const B=$('#psaImgs'),left=slabs.filter(s=>s.psaFront&&s.src!=='psa').length,any=slabs.some(s=>s.psaFront);
+  B.disabled=!left;B.classList.toggle('done',!left&&any);B.textContent=left?`Download PSA scans (${left} left)`:any?'PSA scans downloaded ✔':'No PSA scan links yet'}
+$('#menuBtn').onclick=()=>{psaBtnState();$('#menu').showModal()};
 $('#aboutBtn').onclick=()=>{$('#about').showModal()};
 /* Edit Slab: one line about the slab's PSA scans (v3.16.0). PSA certs only; links come from a CSV (no lookup yet, ROADMAP 14). */
 const PSA_HELP={done:"PSA's scans are saved in the app. Their links stay in your CSV export (IMG_FRONT / IMG_BACK).",

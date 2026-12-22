@@ -99,10 +99,12 @@
        openDet(P[2]);await wait(20);ok('? folded again on reopen',!shown(dPsaHelp));det.close();
        openDet(P[3]);await wait(30);r=st();ok('CGC: no line, no button',r[0]===''&&!r[1]);det.close();
        openDet();await wait(30);r=st();ok('new slab: no line, no button',r[0]===''&&!r[1]);det.close();
+       psaBtnState();ok('Menu: PSA scans button counts what is left ('+psaImgs.textContent+')',psaImgs.textContent==='Download PSA scans (1 left)'&&!psaImgs.disabled);
        openDet(P[1]);await wait(30);r=st();ok('links: available line + Download',r[0]==='Scan URLs available ✔'&&r[1]&&r[2]);
        const old=window.getPsaImg;window.getPsaImg=async u=>u?{url:px,thumb:px}:null;dDlPsa.click();
        await until(()=>dPsaTx.textContent==='PSA scans downloaded ✔');window.getPsaImg=old;r=st();
-       ok('after Download: downloaded line, button gone',r[0]==='PSA scans downloaded ✔'&&!r[1]&&P[1].src==='psa'&&P[1].psaFront===L);det.close()}
+       ok('after Download: downloaded line, button gone',r[0]==='PSA scans downloaded ✔'&&!r[1]&&P[1].src==='psa'&&P[1].psaFront===L);det.close()
+       psaBtnState();ok('Menu: all downloaded = green, disabled',psaImgs.textContent==='PSA scans downloaded ✔'&&psaImgs.disabled&&psaImgs.classList.contains('done'))}
     }catch(e){R.push('FAIL exception: '+e.message+' '+(e.stack||'').split('\n')[1])}
     fetch('/result',{method:'POST',body:R.join('\n')+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none')}).catch(()=>{});
   },800));
