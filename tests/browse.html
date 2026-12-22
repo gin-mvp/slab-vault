@@ -63,6 +63,7 @@
       /* search + filter */
       q.value='ditto';q.dispatchEvent(new Event('input'));ok('search AND filter → 2 Dittos',shown()==='66666666,44444444');
       q.value='';q.dispatchEvent(new Event('input'));
+      ok('search boxes are not remembered by the browser (autocomplete off)',['q','pkQ','laQ'].every(i=>document.getElementById(i).autocomplete==='off'));
       /* select all only visible */
       click(selBtn);click(selAll);ok('Select All selects only the 3 visible',sel.size===3);click(selDone);
       click(document.querySelector('#actRow button[data-g="cat"]'));

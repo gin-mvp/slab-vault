@@ -132,7 +132,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
 <div class="warn" id="warn"></div>
 <header>
   <h1><span style="display:flex;align-items:center;gap:8px">Slab Vault<button type="button" id="aboutBtn" class="qbtn" aria-label="Where is my data?">?</button></span><span><button id="selBtn">Select</button> <button id="menuBtn" aria-label="Menu">☰</button></span></h1>
-  <input type="search" id="q" placeholder="Search cert #, card, grade…">
+  <input type="search" id="q" autocomplete="off" placeholder="Search cert #, card, grade…">
   <div class="bar"><button type="button" id="sortBtn">↕ <span id="sortLbl"></span></button><button type="button" id="filtBtn">⚙ Filter<b id="filtN"></b></button></div>
   <div class="cats" id="actRow"></div>
 </header>
@@ -233,11 +233,11 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
 <input type="file" id="lyPhIn" accept="image/*" hidden><input type="file" id="lyLgIn" accept="image/png,image/webp,image/*" hidden><img id="lyGhost" alt="" hidden><div id="lyTgt" hidden></div>
 <dialog id="pick">
   <div class="dh"><h2>Change this slab</h2><button type="button" data-close>✕</button></div>
-  <div class="db"><input type="search" id="pkQ" placeholder="Search cert #, card, set…"><button id="pkNone">Remove from collage</button><div id="pkList" class="pkgrid"></div></div>
+  <div class="db"><input type="search" id="pkQ" autocomplete="off" placeholder="Search cert #, card, set…"><button id="pkNone">Remove from collage</button><div id="pkList" class="pkgrid"></div></div>
 </dialog>
 <dialog id="lyAddDlg" class="sheet">
   <div class="dh"><h2>Add slabs <span class="sub" id="laCount"></span></h2><button type="button" class="pri" id="laDone">Done</button></div>
-  <div class="db"><input type="search" id="laQ" placeholder="Search cert #, card, set, #tag…"><div class="hrow" id="laFilt"></div>
+  <div class="db"><input type="search" id="laQ" autocomplete="off" placeholder="Search cert #, card, set, #tag…"><div class="hrow" id="laFilt"></div>
     <div style="display:flex;gap:6px"><button type="button" id="laAll" style="flex:1">+ All shown</button><button type="button" id="laClr">Clear</button></div>
     <div id="laList" class="pkgrid"></div></div>
 </dialog>
@@ -292,7 +292,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.16.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.16.1</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -1139,6 +1139,8 @@ $('#dDlPsa').onclick=async()=>{if(!cur||!cur.psaFront)return;toast('Downloading 
   setScan(cur,f);cur.online=!!f.online;cur.src=f.online?'psa-link':'psa';const b=await getPsaImg(cur.psaBack);if(b)cur.back=b.url;cur.updatedAt=Date.now();await putS(cur);openDet(cur);render();toast('PSA scan added')};
 
 /* ---------- init ---------- */
+/* searches are never kept: Firefox may refill the boxes on reload (v3.16.1) */
+for(const id of ["q","pkQ","laQ"])$("#"+id).value="";
 (async()=>{
   try{db=await idbOpen();slabs=await all('slabs');mode='idb'}catch(e){mode='mem'}
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
