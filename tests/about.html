@@ -9,6 +9,10 @@
       ok('? button sits next to the title',!!b&&b.parentElement.textContent.startsWith('Slab Vault'));
       b.click();ok('about dialog opens',about.open);
       ok('title "Where is my data?"',about.querySelector('h2').textContent==='Where is my data?');
+      const hs=[...about.querySelectorAll('h3')].map(h=>h.textContent);
+      ok('sections: how it works, where, first vault, building, moving ('+hs.length+')',['How the app works','Where things are kept','Your first vault','Building your vault'].every(t=>hs.includes(t))&&hs.some(t=>/^Moving the latest version/.test(t)));
+      ok('storage table names 4 parts',about.querySelectorAll('.where tr').length===4&&/IndexedDB/.test(about.textContent)&&/replaces/.test(about.textContent));
+      ok('no prices mentioned',!/price|estimate|\$/i.test(about.textContent));
       about.querySelector('[data-close]').click();ok('✕ closes it',!about.open);
       menuBtn.click();csvHelpBtn.click();ok('CSV ? still toggles',!csvHelp.hidden);csvHelpBtn.click();ok('CSV ? hides again',csvHelp.hidden);menu.close();
       ok('version label '+appVer.textContent,/^v\d+\.\d+\.\d+$/.test(appVer.textContent));

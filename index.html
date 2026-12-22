@@ -101,7 +101,7 @@ input[type=range]{padding:0;width:100%;accent-color:var(--acc);border:0;backgrou
 .menu h3{font-size:12px;color:var(--mut);margin:8px 0 0;text-transform:uppercase;letter-spacing:.04em}
 .menu p{margin:0;font-size:13px;color:var(--mut)}
 .qbtn{width:24px;height:24px;padding:0;border-radius:50%;font-size:13px;font-weight:700;line-height:1;flex:none}
-.about p{margin:0;font-size:14px;line-height:1.45}.about b{color:var(--tx)}.about h3{font-size:12px;color:var(--mut);margin:6px 0 0;text-transform:uppercase;letter-spacing:.04em}
+.about p{margin:0;font-size:14px;line-height:1.45}.about b{color:var(--tx)}.about h3{font-size:12px;color:var(--mut);margin:6px 0 0;text-transform:uppercase;letter-spacing:.04em}.about .where{width:100%;border-collapse:collapse;font-size:13px;line-height:1.35}.about .where td{border-top:1px solid var(--line);padding:7px 4px;vertical-align:top}.about .where td:first-child{width:38%}.about .where span{color:var(--mut);font-size:11px}
 .warn{background:#3a1d18;color:#ffb4a8;padding:8px 12px;font-size:13px;display:none}
 .cats{display:flex;gap:6px;overflow-x:auto;margin-top:6px;scrollbar-width:none}
 .cats::-webkit-scrollbar{display:none}
@@ -243,14 +243,29 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
   <div class="dh"><h2>Where is my data?</h2><button type="button" data-close>✕</button></div>
   <div class="db about">
     <p>Slab Vault is a public web page: anyone with the link can open it, and its code is public. <b>The code contains no slabs.</b> Anyone who opens the link starts with an empty vault.</p>
-    <h3>Your slabs stay in this browser</h3>
-    <p>Your slabs, scans, tags and settings are saved <b>inside this browser, on this device</b>. There is no account, no server and no cloud copy. Nothing is uploaded.</p>
-    <p>Logos you add to collages are saved the same way, in this browser only. They are <b>not</b> in backup files. A background photo is never saved.</p>
-    <p>So each device, and each browser on the same device, has its <b>own separate vault</b>. Slabs saved on your phone don't appear on your laptop, and nobody else can see them.</p>
-    <h3>Moving your collection</h3>
-    <p>☰ → <b>Save backup file</b> (everything, scans included), then ☰ → <b>Restore backup</b> on the other device. Or <b>Download CSV</b> / <b>Update from CSV</b> for the details only, without images.</p>
+    <h3>How the app works</h3>
+    <p>The first time you open the link (online), Firefox downloads the app from GitHub Pages and <b>keeps a copy of it on this phone</b>. Next time, the app opens even without internet. When you're online, it picks up the newest version by itself.</p>
+    <h3>Where things are kept</h3>
+    <p>Inside this browser, on this device, the app keeps four separate things:</p>
+    <table class="where">
+      <tr><td><b>The app</b><br><span>browser cache</span></td><td>The page and icons. No slabs. Refreshed on each online visit.</td></tr>
+      <tr><td><b>Your vault</b><br><span>browser database (IndexedDB)</span></td><td>Your slabs, their details and scans. App updates never touch it.</td></tr>
+      <tr><td><b>Settings</b><br><span>local storage</span></td><td>Collage style, collage logos, deleted categories / tags.</td></tr>
+      <tr><td><b>PSA pictures</b><br><span>browser cache</span></td><td>A copy of downloaded PSA scans, so they show offline.</td></tr>
+    </table>
+    <p>Nothing is uploaded: there is no account, no server and no cloud copy. A collage background photo is never saved.</p>
+    <h3>Your first vault</h3>
+    <p>The first open creates an <b>empty vault</b> (the database above). There is no "save vault" button: <b>each slab is written to it as soon as you tap Save</b>, or confirm a CSV import. From then on, the app reads your slabs from it every time, online or not. If the browser blocks storage (private window), the app warns you that nothing will be kept.</p>
+    <h3>Building your vault</h3>
+    <p><b>By hand:</b> <b>+ Cert</b> → type the cert #, paste the PSA page text (on the PSA page: long-press → Select all → Copy), check, Save. Add scans in Edit Slab (Front scan / Back scan).</p>
+    <p><b>By spreadsheet:</b> ☰ → <b>Update from CSV</b>. You see a preview (added / changed) before anything is saved. The columns are the ones ☰ → Download CSV gives (help behind the "?" in the Menu).</p>
+    <h3>One vault per browser</h3>
+    <p>Each device, and each browser on the same device, has its <b>own separate vault</b>. Slabs saved on your phone don't appear on your laptop, and nobody else can see them.</p>
+    <h3>Moving the latest version (e.g. phone → laptop)</h3>
+    <p>1. On the phone: ☰ → <b>Save backup file</b> (everything, scans included). Firefox asks to confirm; the file goes to Downloads.<br>2. Send the file to the laptop (cable, Drive, email…).<br>3. On the laptop: ☰ → <b>Restore backup</b>. This <b>replaces</b> the whole vault there (no merge).</p>
+    <p>Details only, without images: <b>Download CSV</b> / <b>Update from CSV</b>. Collage settings and logos are not in backups.</p>
     <h3>Don't lose it</h3>
-    <p>Clearing this site's data, clearing the browser's storage, or uninstalling the browser deletes the vault. Private/incognito windows don't keep it at all. Save a backup regularly.</p>
+    <p>Clearing this site's data, clearing the browser's storage, or uninstalling the browser deletes all four parts above. Private/incognito windows don't keep anything. Save a backup regularly.</p>
     <h3>The only internet use</h3>
     <p>When you download PSA scans, the app fetches the pictures from PSA's image server (or the images.weserv.nl image proxy). Only the picture address is sent, never your list.</p>
     <p>The <b>PSA page</b> button in Edit Slab only opens that website (or its app).</p>
@@ -274,7 +289,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.15.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.15.1</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
