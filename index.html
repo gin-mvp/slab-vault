@@ -86,7 +86,7 @@ input[type=range]{padding:0;width:100%;accent-color:var(--acc);border:0;backgrou
 .hrow button{flex:none}.lyCtl .chip{padding:7px 11px;font-size:13px}.lyCtl .sw{width:30px;height:30px}
 #lyMain{display:flex;flex-direction:column;gap:8px}#lyMain[hidden],#laFilt[hidden]{display:none}.lyBtns{display:flex;gap:8px}.lyBtns button{flex:none;padding:9px 12px}.lyBtns #lyAdd{flex:1}.lyBtns button:disabled{opacity:.4}
 #lyStyleP{max-height:42dvh;overflow-y:auto;margin:-2px 0}.lyStyleH{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#0f1115;padding-bottom:4px}
-#lyStyleB h3,#lyAddDlg h3{font-size:12px;color:var(--mut);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.04em}.swrow{display:flex;flex-wrap:wrap;gap:8px}
+#lyStyleB h3,#lyAddDlg h3{font-size:12px;color:var(--mut);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.04em}.swrow{display:flex;flex-wrap:wrap;gap:8px}.lyPhRow{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
 #lyGhost{position:fixed;left:0;top:0;width:72px;margin:-60px 0 0 -36px;opacity:.85;pointer-events:none;z-index:60;border-radius:4px;box-shadow:0 6px 18px #000a}
 #lyTgt{position:fixed;pointer-events:none;z-index:59;border:3px solid var(--acc);border-radius:6px;background:#e8c35a22}
 #laFilt button{flex:none;border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}#laFilt button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}.sep{width:1px;align-self:stretch;background:var(--line);flex:none;margin:0 4px}
@@ -209,7 +209,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <div id="eToolRow" class="hrow etools" hidden></div>
     <div id="eSlider" class="erow" hidden><span id="eLbl"></span><input id="eVal" type="range" min="-100" max="100" value="0" aria-labelledby="eLbl"><button type="button" id="eNum" title="Tap to reset">0</button></div>
   </div>
-  <div class="vbar" id="vwBar"><button id="vwFlip">Back side</button><button id="vwAddBack">+ Back scan</button><button id="vwReplace">Replace</button><button id="vwEnhB">Enhance</button><button id="vwReset" disabled>Reset</button><button id="vwSave">Save image</button><button id="vwSaveE" class="pri" hidden>Save edited</button></div>
+  <div class="vbar" id="vwBar"><button id="vwFlip">Back side</button><button id="vwAddBack">+ Back scan</button><button id="vwReplace">Replace</button><button id="vwEnhB">Enhance</button><button id="vwReset" disabled>Reset</button><button id="vwSave">Save image</button><button id="vwLy">Collage</button><button id="vwSaveE" class="pri" hidden>Save edited</button></div>
 </div>
 
 <div id="ly" class="full" hidden>
@@ -227,7 +227,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     </div>
   </div>
 </div>
-<img id="lyGhost" alt="" hidden><div id="lyTgt" hidden></div>
+<input type="file" id="lyPhIn" accept="image/*" hidden><img id="lyGhost" alt="" hidden><div id="lyTgt" hidden></div>
 <dialog id="pick">
   <div class="dh"><h2>Change this slab</h2><button type="button" data-close>✕</button></div>
   <div class="db"><input type="search" id="pkQ" placeholder="Search cert #, card, set…"><button id="pkNone">Remove from collage</button><div id="pkList" class="pkgrid"></div></div>
@@ -273,7 +273,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.13.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.14.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -626,10 +626,10 @@ $('#wipe').onclick=async()=>{if(!confirm('Delete ALL slabs and scans on this dev
   slabs=[];await write('slabs',[],[],true);await write('queue',[],[],true);$('#menu').close();render()};
 
 /* ---------- overlays + Android back button ---------- */
-let overlay=null;
-function openOverlay(id){if(overlay)$('#'+overlay).hidden=true;overlay=id;$('#'+id).hidden=false;history.pushState({o:id},'')}
+let overlay=null;const ovBack=[];
+function openOverlay(id){if(overlay){$('#'+overlay).hidden=true;ovBack.push(overlay)}overlay=id;$('#'+id).hidden=false;history.pushState({o:id},'')}
 function closeOverlay(){if(overlay)history.back()}
-window.addEventListener('popstate',()=>{if(!overlay)return;$('#'+overlay).hidden=true;overlay=null;render()});
+window.addEventListener('popstate',()=>{if(!overlay)return;$('#'+overlay).hidden=true;overlay=ovBack.pop()||null;if(overlay){$('#'+overlay).hidden=false;if(overlay==='vw')setTimeout(vwFit,0)}else render()});
 
 /* ---------- hands-on viewer ---------- */
 const V={list:[],i:0,side:'front',s:1,tx:0,ty:0,fw:0,fh:0},vImg=$('#vwImg'),vCan=$('#vwCan'),stage=$('#vwStage');
@@ -687,6 +687,7 @@ $('#vwSaveE').onclick=async()=>{const s=V.list[V.i];if(!s||eNeutral())return;con
   catch(x){toast(eTaint(x)?ETAINT:'Could not prepare this image',6000)}};
 $('#vwEdit').onclick=()=>openDet(V.list[V.i]);
 /* image tools (back side, replace, enhance, save) stay folded until Edit is tapped */
+$('#vwLy').onclick=()=>{const s=V.list[V.i];if(s&&s.scan)openStory([s])};
 $('#vwTools').onclick=()=>{const on=$('#vw').classList.toggle('tools');$('#vwTools').classList.toggle('on',on);$('#vwTools').setAttribute('aria-expanded',on);setTimeout(vwFit,0)};
 $('#vwAddBack').onclick=()=>pickScan(V.list[V.i],'back',()=>{V.side='back';vwLoad()});
 $('#vwReplace').onclick=()=>pickScan(V.list[V.i],V.side,()=>vwLoad());
@@ -796,7 +797,7 @@ const SCENES=[['flat','Plain'],['grad','Gradient'],['spot','Spotlight'],['studio
 const FX=[['pop','Pop badge'],['shadow','Shadow'],['refl','Reflection'],['glow','Glow'],['frame','Frame'],['labels','Names']];
 const BGS=['#0f1115','#000000','#ffffff','#f1e9da','#e0b84a','#7a1f2b','#1d3557','#1e4d2b','#3b1f5c','#f4b6c2'];
 const FMT={story:[1080,1920,'Story 9:16'],post:[1080,1350,'Post 4:5'],square:[1080,1080,'Square 1:1']};
-const LY={tpl:'auto',fmt:'story',slots:[],bg:'#0f1115',scene:'spot',fx:{shadow:true},seed:1,slot:0,deco:null,free:{},zTop:0},lyC=$('#lyCanvas'),imgCache=new Map(),AR=.6;
+const LY={tpl:'auto',fmt:'story',slots:[],bg:'#0f1115',scene:'spot',fx:{shadow:true},seed:1,slot:0,deco:null,free:{},zTop:0,photo:null,photoOn:false,photoThumb:''},lyC=$('#lyCanvas'),imgCache=new Map(),AR=.6;
 function loadOne(src,cors){return new Promise((res,rej)=>{const im=new Image();if(cors)im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=rej;im.src=src})}
 function loadImg(src){if(!imgCache.has(src))imgCache.set(src,/^https?:/.test(src)?loadOne(src,true).catch(()=>loadOne(viaProxy(src),true)).catch(()=>loadOne(src,false)):loadOne(src,false));return imgCache.get(src)}
 const rnd=seed=>{let a=seed*9301+49297;return()=>{a=(a*16807)%2147483647;return(a&0xffff)/65536}};
@@ -840,7 +841,9 @@ function lyRects(){const [W,H]=lyDims(),P=56,g=Math.round(W*.026),t=LY.tpl,x=P,y
   return R}
 
 function star(ctx,cx,cy,r){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;ctx.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a))}ctx.closePath()}
-function scene(ctx,W,H,first){const b=LY.bg,s=LY.scene,rand=rnd(LY.seed*13+5),light=lum(b)>.55;
+const lyPh=()=>LY.photoOn&&LY.photo;
+function scene(ctx,W,H,first){if(lyPh()){const p=LY.photo,k=Math.max(W/p.width,H/p.height);ctx.drawImage(p,(W-p.width*k)/2,(H-p.height*k)/2,p.width*k,p.height*k);return}
+  const b=LY.bg,s=LY.scene,rand=rnd(LY.seed*13+5),light=lum(b)>.55;
   ctx.fillStyle=b;ctx.fillRect(0,0,W,H);
   if(s==='grad'){const gr=ctx.createLinearGradient(0,0,W*.3,H);gr.addColorStop(0,mix(b,'w',.18));gr.addColorStop(1,mix(b,'k',.55));ctx.fillStyle=gr;ctx.fillRect(0,0,W,H)}
   else if(s==='spot'){ctx.fillStyle=mix(b,'k',light?.1:.55);ctx.fillRect(0,0,W,H);const gr=ctx.createRadialGradient(W/2,H*.38,0,W/2,H*.38,Math.max(W,H)*.62);gr.addColorStop(0,mix(b,'w',light?.5:.22));gr.addColorStop(.55,b+'88');gr.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
@@ -872,7 +875,7 @@ function drawSlab(ctx,im,r,s,fg,k){const F=LY.fx,b=trimBox(im),lab=F.labels&&!r.
   if(lab){ctx.save();ctx.fillStyle=fg;ctx.globalAlpha=r.alpha;const nm=s.name||'#'+s.cert,fs=fitText(ctx,nm,r.w-8,Math.round(Math.min(30,r.w*.085)),700);ctx.textAlign='center';ctx.fillText(nm,ccx,r.y+r.h-lab+fs*1.15+(F.refl?dh*.12:0));
     ctx.font=fontOf(500,Math.round(fs*.8));ctx.globalAlpha=.7*r.alpha;ctx.fillText([s.grader||'PSA',s.grade].filter(Boolean).join(' '),ccx,r.y+r.h-lab+fs*2.2+(F.refl?dh*.12:0));ctx.restore()}}
 let lyBusy=0;
-async function lyDraw(exp){const my=++lyBusy,ctx=lyC.getContext('2d'),R=lyRects(),[W,H]=lyDims(),k=W/1080,fg=lum(LY.bg)>.55&&!['stars','blur'].includes(LY.scene)?'#111111':'#ffffff',acc=fg==='#111111'?'#8a6a12':'#e8c35a';
+async function lyDraw(exp){const my=++lyBusy,ctx=lyC.getContext('2d'),R=lyRects(),[W,H]=lyDims(),k=W/1080,fg=!lyPh()&&lum(LY.bg)>.55&&!['stars','blur'].includes(LY.scene)?'#111111':'#ffffff',acc=fg==='#111111'?'#8a6a12':'#e8c35a';
   const ims=await Promise.all(R.map(r=>{const s=LY.slots[r.slot],src=s&&(r.src==='back'?s.back:s.scan);return src?loadImg(src).catch(()=>null):null}));if(my!==lyBusy&&!exp)return;
   ctx.clearRect(0,0,W,H);scene(ctx,W,H,ims.find(Boolean));ctx.textAlign='center';ctx.fillStyle=fg;
   const d=LY.deco,order=R.map((r,i)=>i).sort((a,b)=>R[a].z-R[b].z);
@@ -893,10 +896,11 @@ function lyCtl(){const n=LY.slots.length;if(n>1&&LYSINGLE.includes(LY.tpl))LY.tp
 function drawStyle(){const c=(a,k,on,l)=>`<button type="button" data-${a}="${k}" class="${on?'on':''}">${l}</button>`;
   $('#lyStyleB').innerHTML=
     `<h3>Format</h3><div class="tagbox">${Object.entries(FMT).map(([k,f])=>c('f',k,k===LY.fmt,f[2])).join('')}</div>`
-   +`<h3>Scene</h3><div class="tagbox">${SCENES.map(([k,l])=>c('s',k,k===LY.scene,l)).join('')}</div>`
-   +`<h3>Background</h3><div class="swrow">${BGS.map(v=>`<button type="button" class="sw${v===LY.bg?' on':''}" data-c="${v}" style="background:${v}" aria-label="Background ${v}"></button>`).join('')}<label class="sw" style="display:flex;align-items:center;justify-content:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)" aria-label="Custom colour"><input type="color" id="lyCol" value="${LY.bg}" style="opacity:0;width:1px;height:1px;padding:0;border:0"></label></div>`
+   +`<h3>Scene</h3><div class="tagbox">${SCENES.map(([k,l])=>c('s',k,k===LY.scene&&!lyPh(),l)).join('')}</div>${lyPh()?'<div class="sub">Off while your photo is the background.</div>':''}`
+   +`<h3>Background</h3><div class="swrow">${LY.photo?`<button type="button" class="sw${lyPh()?' on':''}" data-ph="1" style="background:center/cover url(${LY.photoThumb})" aria-label="Your photo"></button>`:''}${BGS.map(v=>`<button type="button" class="sw${v===LY.bg&&!lyPh()?' on':''}" data-c="${v}" style="background:${v}" aria-label="Background ${v}"></button>`).join('')}<label class="sw" style="display:flex;align-items:center;justify-content:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)" aria-label="Custom colour"><input type="color" id="lyCol" value="${LY.bg}" style="opacity:0;width:1px;height:1px;padding:0;border:0"></label></div>`
+   +`<div class="lyPhRow"><button type="button" data-pick="1">${LY.photo?'Change photo':'Photo from phone'}</button><span class="sub">Not saved: gone when you reload.</span></div>`
    +`<h3>Effects</h3><div class="tagbox">${FX.map(([k,l])=>c('x',k,LY.fx[k],l)).join('')}</div>`;
-  $('#lyCol').oninput=e=>{LY.bg=e.target.value;saveLy();drawStyle();lyDraw()}}
+  $('#lyCol').oninput=e=>{LY.bg=e.target.value;LY.photoOn=false;saveLy();drawStyle();lyDraw()}}
 function saveLy(){try{localStorage.setItem('slabvault_story',JSON.stringify({bg:LY.bg,fmt:LY.fmt,scene:LY.scene,fx:LY.fx}))}catch(e){}}
 $('#lyTpl').onclick=e=>{const b=e.target.closest('button');if(!b)return;LY.tpl=b.dataset.t;lyCtl();lyDraw()};
 /* Shuffle: new random order of the slabs (and new scatter for Pile) */
@@ -904,9 +908,17 @@ $('#lyShuf').onclick=()=>{const a=LY.slots;if(a.length<2)return;const o=a.slice(
 $('#lyStyle').onclick=()=>{$('#lyMain').hidden=true;$('#lyStyleP').hidden=false;drawStyle()};
 $('#lyStyleDone').onclick=()=>{$('#lyStyleP').hidden=true;$('#lyMain').hidden=false;lyCtl()};
 $('#lyStyleB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.f)LY.fmt=d.f;else if(d.s)LY.scene=d.s;else if(d.c)LY.bg=d.c;
+  if(d.pick)return $('#lyPhIn').click();
+  if(d.f)LY.fmt=d.f;else if(d.s){LY.scene=d.s;LY.photoOn=false}else if(d.c){LY.bg=d.c;LY.photoOn=false}else if(d.ph)LY.photoOn=true;
   else if(d.x){LY.fx[d.x]=!LY.fx[d.x];if(d.x==='glow'&&LY.fx.glow)LY.fx.shadow=false;if(d.x==='shadow'&&LY.fx.shadow)LY.fx.glow=false}
   saveLy();drawStyle();lyDraw()};
+
+/* background photo from the phone: scaled to 2048 px max and kept only in memory, never saved */
+$('#lyPhIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f);
+  try{const im=await loadOne(u,false),k=Math.min(1,2048/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    const t=document.createElement('canvas'),tk=96/Math.min(c.width,c.height);t.width=Math.max(1,Math.round(c.width*tk));t.height=Math.max(1,Math.round(c.height*tk));t.getContext('2d').drawImage(c,0,0,t.width,t.height);
+    LY.photo=c;LY.photoThumb=t.toDataURL('image/jpeg',.8);LY.photoOn=true;if(!$('#lyStyleP').hidden)drawStyle();lyDraw()}
+  catch(x){toast('Can’t open that picture')}finally{URL.revokeObjectURL(u)}};
 
 /* tap a spot = change that slab (or add slabs if it is empty); drag a slab onto another spot = swap them */
 let lyDrag=null;

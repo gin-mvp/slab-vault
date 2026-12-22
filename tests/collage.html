@@ -93,6 +93,20 @@
       click(lyStyleDone);ok('Done returns to the main controls',lyStyleP.hidden&&!lyMain.hidden);
       await lyDraw(true);let blob=await new Promise(r=>lyC.toBlob(r,'image/png'));ok('exports a PNG',blob&&blob.size>1000);
 
+      /* v3.14.0: background photo from the phone, kept in memory only */
+      {click(lyStyle);ok('photo button there',/Photo from phone/.test(lyStyleB.textContent)&&!lyStyleB.querySelector('[data-ph]'));
+       const pc=document.createElement('canvas');pc.width=300;pc.height=500;const pg=pc.getContext('2d');pg.fillStyle='#ff0000';pg.fillRect(0,0,300,500);
+       const blob0=await new Promise(r=>pc.toBlob(r,'image/png')),dt=new DataTransfer();dt.items.add(new File([blob0],'bg.png',{type:'image/png'}));
+       lyPhIn.files=dt.files;lyPhIn.dispatchEvent(new Event('change'));for(let i=0;i<40&&!LY.photo;i++)await wait(50);await wait(100);
+       ok('photo loaded and on',LY.photo&&LY.photoOn&&lyStyleB.querySelector('[data-ph].on')&&!lyStyleB.querySelector('[data-c].on')&&!lyStyleB.querySelector('[data-s].on')&&/Change photo/.test(lyStyleB.textContent));
+       await lyDraw(true);const px0=lyC.getContext('2d').getImageData(3,3,1,1).data;ok('photo drawn as the background ('+[...px0].slice(0,3)+')',px0[0]>240&&px0[1]<15&&px0[2]<15);
+       const st2=localStorage.getItem('slabvault_story')||'';ok('photo never saved',!/data:|photo/.test(st2)&&!Object.keys(localStorage).some(k=>/data:image/.test(localStorage.getItem(k)||'')));
+       blob=await new Promise(r=>lyC.toBlob(r,'image/png'));ok('exports with a photo',blob&&blob.size>1000);
+       click(lyStyleB.querySelector('[data-c="#000000"]'));ok('a colour turns the photo off',!LY.photoOn&&LY.photo&&lyStyleB.querySelector('[data-c="#000000"].on'));
+       click(lyStyleB.querySelector('[data-ph]'));ok('tapping the photo swatch turns it back on',LY.photoOn);
+       click(lyStyleB.querySelector('[data-s="stars"]'));ok('a scene turns the photo off',!LY.photoOn&&LY.scene==='stars');
+       click(lyStyleDone)}
+
       /* empty collage from the menu */
       closeOverlay();await wait(100);
       openStory([]);await wait(50);ok('empty collage opens Add slabs straight away',lyAddDlg.open);lyAddDlg.close();await wait(50);

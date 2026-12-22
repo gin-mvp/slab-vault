@@ -73,6 +73,10 @@
       vwFlip.click();await until(()=>!vwCan.hidden);ok('and on its back side',V.side==='back'&&!vwCan.hidden);
       ok('the slabs themselves never changed',JSON.stringify(S.map(s=>[s.scan,s.back,s.updatedAt]))===before);
       eReset.click();
+      /* v3.14.0: Collage from the viewer = a collage of this one slab; closing it comes back to the viewer */
+      {const cur=V.list[V.i],ov0=history.length;vwLy.click();await wait(100);
+       ok('Collage opens with this slab',!ly.hidden&&vw.hidden&&LY.slots.length===1&&LY.slots[0]===cur&&LY.tpl==='auto');
+       closeOverlay();await wait(150);ok('closing the collage returns to the viewer',!vw.hidden&&ly.hidden&&overlay==='vw'&&V.list[V.i]===cur)}
       vwTools.click();await wait(30);ok('Edit again folds tools and sliders',!shown(vwBar)&&!shown(vwEnh)&&!vwTools.classList.contains('on'));
       vwTools.click();closeOverlay();await wait(100);openViewer(S[1]);await wait(50);ok('folded again next time',!shown(vwBar)&&!vwTools.classList.contains('on'));
       vwEdit.click();await wait(50);ok('Edit Slab opens the slab form',det.open);
