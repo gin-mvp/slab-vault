@@ -86,7 +86,7 @@ input[type=range]{padding:0;width:100%;accent-color:var(--acc);border:0;backgrou
 .hrow button{flex:none}.lyCtl .chip{padding:7px 11px;font-size:13px}.lyCtl .sw{width:30px;height:30px}
 #lyMain{display:flex;flex-direction:column;gap:8px}#lyMain[hidden],#laFilt[hidden]{display:none}.lyBtns{display:flex;gap:8px}.lyBtns button{flex:none;padding:9px 12px}.lyBtns #lyAdd{flex:1}.lyBtns button:disabled{opacity:.4}
 #lyStyleP{max-height:42dvh;overflow-y:auto;margin:-2px 0}.lyStyleH{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#0f1115;padding-bottom:4px}
-#lyStyleB h3,#lyAddDlg h3{font-size:12px;color:var(--mut);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.04em}.swrow{display:flex;flex-wrap:wrap;gap:8px}.lyPhRow{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+#lyStyleB h3,#lyAddDlg h3{font-size:12px;color:var(--mut);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.04em}.swrow{display:flex;flex-wrap:wrap;gap:8px}.lyPhRow{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}.lg{width:58px;height:58px;border-radius:10px;border:2px solid #ffffff30;background:#1b1f27;padding:4px;flex:none;display:flex;align-items:center;justify-content:center;font-size:26px}.lg img{max-width:100%;max-height:100%;display:block}.lg.on{border:3px solid var(--acc)}.lgSz{flex:1;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut);min-width:160px}
 #lyGhost{position:fixed;left:0;top:0;width:72px;margin:-60px 0 0 -36px;opacity:.85;pointer-events:none;z-index:60;border-radius:4px;box-shadow:0 6px 18px #000a}
 #lyTgt{position:fixed;pointer-events:none;z-index:59;border:3px solid var(--acc);border-radius:6px;background:#e8c35a22}
 #laFilt button{flex:none;border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}#laFilt button.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}.sep{width:1px;align-self:stretch;background:var(--line);flex:none;margin:0 4px}
@@ -227,7 +227,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     </div>
   </div>
 </div>
-<input type="file" id="lyPhIn" accept="image/*" hidden><img id="lyGhost" alt="" hidden><div id="lyTgt" hidden></div>
+<input type="file" id="lyPhIn" accept="image/*" hidden><input type="file" id="lyLgIn" accept="image/png,image/webp,image/*" hidden><img id="lyGhost" alt="" hidden><div id="lyTgt" hidden></div>
 <dialog id="pick">
   <div class="dh"><h2>Change this slab</h2><button type="button" data-close>✕</button></div>
   <div class="db"><input type="search" id="pkQ" placeholder="Search cert #, card, set…"><button id="pkNone">Remove from collage</button><div id="pkList" class="pkgrid"></div></div>
@@ -245,6 +245,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <p>Slab Vault is a public web page: anyone with the link can open it, and its code is public. <b>The code contains no slabs.</b> Anyone who opens the link starts with an empty vault.</p>
     <h3>Your slabs stay in this browser</h3>
     <p>Your slabs, scans, tags and settings are saved <b>inside this browser, on this device</b>. There is no account, no server and no cloud copy. Nothing is uploaded.</p>
+    <p>Logos you add to collages are saved the same way, in this browser only. They are <b>not</b> in backup files. A background photo is never saved.</p>
     <p>So each device, and each browser on the same device, has its <b>own separate vault</b>. Slabs saved on your phone don't appear on your laptop, and nobody else can see them.</p>
     <h3>Moving your collection</h3>
     <p>☰ → <b>Save backup file</b> (everything, scans included), then ☰ → <b>Restore backup</b> on the other device. Or <b>Download CSV</b> / <b>Update from CSV</b> for the details only, without images.</p>
@@ -273,7 +274,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.14.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.15.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -797,7 +798,7 @@ const SCENES=[['flat','Plain'],['grad','Gradient'],['spot','Spotlight'],['studio
 const FX=[['pop','Pop badge'],['shadow','Shadow'],['refl','Reflection'],['glow','Glow'],['frame','Frame'],['labels','Names']];
 const BGS=['#0f1115','#000000','#ffffff','#f1e9da','#e0b84a','#7a1f2b','#1d3557','#1e4d2b','#3b1f5c','#f4b6c2'];
 const FMT={story:[1080,1920,'Story 9:16'],post:[1080,1350,'Post 4:5'],square:[1080,1080,'Square 1:1']};
-const LY={tpl:'auto',fmt:'story',slots:[],bg:'#0f1115',scene:'spot',fx:{shadow:true},seed:1,slot:0,deco:null,free:{},zTop:0,photo:null,photoOn:false,photoThumb:''},lyC=$('#lyCanvas'),imgCache=new Map(),AR=.6;
+const LY={tpl:'auto',fmt:'story',slots:[],bg:'#0f1115',scene:'spot',fx:{shadow:true},seed:1,slot:0,deco:null,free:{},zTop:0,photo:null,photoOn:false,photoThumb:'',logo:{id:null,x:.83,y:.87,w:.26},logoR:null},lyC=$('#lyCanvas'),imgCache=new Map(),AR=.6;
 function loadOne(src,cors){return new Promise((res,rej)=>{const im=new Image();if(cors)im.crossOrigin='anonymous';im.onload=()=>res(im);im.onerror=rej;im.src=src})}
 function loadImg(src){if(!imgCache.has(src))imgCache.set(src,/^https?:/.test(src)?loadOne(src,true).catch(()=>loadOne(viaProxy(src),true)).catch(()=>loadOne(src,false)):loadOne(src,false));return imgCache.get(src)}
 const rnd=seed=>{let a=seed*9301+49297;return()=>{a=(a*16807)%2147483647;return(a&0xffff)/65536}};
@@ -807,8 +808,8 @@ const lum=hex=>{const n=parseInt(hex.slice(1),16);return(.299*(n>>16)+.587*(n>>8
 const fontOf=(w,px)=>`${w} ${px}px Inter,system-ui,'Segoe UI',Roboto,sans-serif`;
 function fitText(ctx,t,maxW,px,w){let fs=px;ctx.font=fontOf(w,fs);while(ctx.measureText(t).width>maxW&&fs>14){fs-=2;ctx.font=fontOf(w,fs)}return fs}
 
-function openStory(list){const l=(list||[]).filter(s=>s.scan);LY.slots=l.slice(0,MAXLY);LY.tpl='auto';LY.slot=0;LY.free={};LY.zTop=0;$('#lyStyleP').hidden=true;$('#lyMain').hidden=false;
-  try{const st=JSON.parse(localStorage.getItem('slabvault_story')||'{}');for(const k of['bg','fmt','scene'])if(st[k])LY[k]=st[k];if(st.fx)LY.fx=st.fx}catch(e){}
+function openStory(list){loadLogos();const l=(list||[]).filter(s=>s.scan);LY.slots=l.slice(0,MAXLY);LY.tpl='auto';LY.slot=0;LY.free={};LY.zTop=0;$('#lyStyleP').hidden=true;$('#lyMain').hidden=false;
+  try{const st=JSON.parse(localStorage.getItem('slabvault_story')||'{}');for(const k of['bg','fmt','scene'])if(st[k])LY[k]=st[k];if(st.fx)LY.fx=st.fx;if(st.logo)Object.assign(LY.logo,st.logo)}catch(e){}
   if(!FMT[LY.fmt])LY.fmt='story';if(!SCENES.some(x=>x[0]===LY.scene))LY.scene='spot';
   openOverlay('ly');lyCtl();lyDraw();
   if(l.length>MAXLY)toast(`A collage holds up to ${MAXLY} slabs: the first ${MAXLY} are used`,5000);
@@ -842,6 +843,11 @@ function lyRects(){const [W,H]=lyDims(),P=56,g=Math.round(W*.026),t=LY.tpl,x=P,y
 
 function star(ctx,cx,cy,r){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;ctx.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a))}ctx.closePath()}
 const lyPh=()=>LY.photoOn&&LY.photo;
+/* collage logos (v3.15.0): up to MAXLG pictures saved in localStorage 'slabvault_logo' as [{id,src}] (never in backups); one at a time is drawn on top, LY.logo = {id, x, y (centre, canvas fractions), w (fraction of the width)} */
+const MAXLG=3;let LOGOS=[];
+function loadLogos(){try{const a=JSON.parse(localStorage.getItem('slabvault_logo')||'[]');LOGOS=Array.isArray(a)?a.filter(l=>l&&l.id&&/^data:image\//.test(l.src)).slice(0,MAXLG):[]}catch(e){LOGOS=[]}}
+function saveLogos(){try{localStorage.setItem('slabvault_logo',JSON.stringify(LOGOS));return true}catch(e){return false}}
+const lyLogo=()=>LOGOS.find(l=>l.id===LY.logo.id)||null;
 function scene(ctx,W,H,first){if(lyPh()){const p=LY.photo,k=Math.max(W/p.width,H/p.height);ctx.drawImage(p,(W-p.width*k)/2,(H-p.height*k)/2,p.width*k,p.height*k);return}
   const b=LY.bg,s=LY.scene,rand=rnd(LY.seed*13+5),light=lum(b)>.55;
   ctx.fillStyle=b;ctx.fillRect(0,0,W,H);
@@ -876,7 +882,7 @@ function drawSlab(ctx,im,r,s,fg,k){const F=LY.fx,b=trimBox(im),lab=F.labels&&!r.
     ctx.font=fontOf(500,Math.round(fs*.8));ctx.globalAlpha=.7*r.alpha;ctx.fillText([s.grader||'PSA',s.grade].filter(Boolean).join(' '),ccx,r.y+r.h-lab+fs*2.2+(F.refl?dh*.12:0));ctx.restore()}}
 let lyBusy=0;
 async function lyDraw(exp){const my=++lyBusy,ctx=lyC.getContext('2d'),R=lyRects(),[W,H]=lyDims(),k=W/1080,fg=!lyPh()&&lum(LY.bg)>.55&&!['stars','blur'].includes(LY.scene)?'#111111':'#ffffff',acc=fg==='#111111'?'#8a6a12':'#e8c35a';
-  const ims=await Promise.all(R.map(r=>{const s=LY.slots[r.slot],src=s&&(r.src==='back'?s.back:s.scan);return src?loadImg(src).catch(()=>null):null}));if(my!==lyBusy&&!exp)return;
+  const ims=await Promise.all(R.map(r=>{const s=LY.slots[r.slot],src=s&&(r.src==='back'?s.back:s.scan);return src?loadImg(src).catch(()=>null):null}));const lg=lyLogo(),lim=lg?await loadImg(lg.src).catch(()=>null):null;if(my!==lyBusy&&!exp)return;
   ctx.clearRect(0,0,W,H);scene(ctx,W,H,ims.find(Boolean));ctx.textAlign='center';ctx.fillStyle=fg;
   const d=LY.deco,order=R.map((r,i)=>i).sort((a,b)=>R[a].z-R[b].z);
   for(const i of order){const r=R[i],im=ims[i],s=LY.slots[r.slot];
@@ -884,7 +890,8 @@ async function lyDraw(exp){const my=++lyBusy,ctx=lyC.getContext('2d'),R=lyRects(
     else if(!exp){ctx.save();ctx.translate(r.x+r.w/2,r.y+r.h/2);if(r.rot)ctx.rotate(r.rot*Math.PI/180);ctx.globalAlpha=.4*r.alpha;ctx.strokeStyle=fg;ctx.setLineDash([14,10]);ctx.lineWidth=3;ctx.strokeRect(-r.w/2+6,-r.h/2+6,r.w-12,r.h-12);
       ctx.globalAlpha=.7*r.alpha;ctx.fillStyle=fg;ctx.textAlign='center';ctx.font=fontOf(600,Math.round(Math.min(40,r.w*.13)));ctx.fillText(r.src==='back'&&s?'No back scan':s?'':'+ Add slabs',0,10);ctx.restore()}}
   if(d&&d.type==='fb'){ctx.fillStyle=fg;ctx.globalAlpha=.75;ctx.font=fontOf(600,Math.round(34*k));const q=R[0],q2=R[1];ctx.textAlign='center';ctx.fillText('FRONT',q.x+q.w/2,d.y);ctx.fillText('BACK',q2.x+q2.w/2,d.y);ctx.globalAlpha=1}
-  if(LY.tpl==='solo'&&LY.slots[0]&&LY.slots[0].pop!=null){const s=LY.slots[0],q=R[0];ctx.save();ctx.textAlign='center';ctx.fillStyle=acc;ctx.font=fontOf(800,Math.round(64*k));const cy2=q.y+q.h+(LY.fx.refl?q.h*.24:30*k)+60*k;ctx.fillText(s.pop===1?'1 of 1':'1 of '+s.pop,W/2,cy2);ctx.fillStyle=fg;ctx.globalAlpha=.75;ctx.font=fontOf(500,Math.round(30*k));ctx.fillText(`graded ${(s.grader||'PSA')} ${s.grade}${s.popHigher===0?' · none higher':''}`,W/2,cy2+50*k);ctx.restore()}}
+  if(LY.tpl==='solo'&&LY.slots[0]&&LY.slots[0].pop!=null){const s=LY.slots[0],q=R[0];ctx.save();ctx.textAlign='center';ctx.fillStyle=acc;ctx.font=fontOf(800,Math.round(64*k));const cy2=q.y+q.h+(LY.fx.refl?q.h*.24:30*k)+60*k;ctx.fillText(s.pop===1?'1 of 1':'1 of '+s.pop,W/2,cy2);ctx.fillStyle=fg;ctx.globalAlpha=.75;ctx.font=fontOf(500,Math.round(30*k));ctx.fillText(`graded ${(s.grader||'PSA')} ${s.grade}${s.popHigher===0?' · none higher':''}`,W/2,cy2+50*k);ctx.restore()}
+  LY.logoR=null;if(lim){const L=LY.logo,lw=L.w*W,lh=lw*lim.height/lim.width;LY.logoR={x:L.x*W-lw/2,y:L.y*H-lh/2,w:lw,h:lh};ctx.drawImage(lim,LY.logoR.x,LY.logoR.y,lw,lh)}}
 const oneSpot=()=>LY.tpl==='solo'||LY.tpl==='fb';
 /* Spotlight and Front + back show one slab, so they are offered only when the collage has one (or none yet) */
 function lyCtl(){const n=LY.slots.length;if(n>1&&LYSINGLE.includes(LY.tpl))LY.tpl='auto';
@@ -899,9 +906,13 @@ function drawStyle(){const c=(a,k,on,l)=>`<button type="button" data-${a}="${k}"
    +`<h3>Scene</h3><div class="tagbox">${SCENES.map(([k,l])=>c('s',k,k===LY.scene&&!lyPh(),l)).join('')}</div>${lyPh()?'<div class="sub">Off while your photo is the background.</div>':''}`
    +`<h3>Background</h3><div class="swrow">${LY.photo?`<button type="button" class="sw${lyPh()?' on':''}" data-ph="1" style="background:center/cover url(${LY.photoThumb})" aria-label="Your photo"></button>`:''}${BGS.map(v=>`<button type="button" class="sw${v===LY.bg&&!lyPh()?' on':''}" data-c="${v}" style="background:${v}" aria-label="Background ${v}"></button>`).join('')}<label class="sw" style="display:flex;align-items:center;justify-content:center;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)" aria-label="Custom colour"><input type="color" id="lyCol" value="${LY.bg}" style="opacity:0;width:1px;height:1px;padding:0;border:0"></label></div>`
    +`<div class="lyPhRow"><button type="button" data-pick="1">${LY.photo?'Change photo':'Photo from phone'}</button><span class="sub">Not saved: gone when you reload.</span></div>`
-   +`<h3>Effects</h3><div class="tagbox">${FX.map(([k,l])=>c('x',k,LY.fx[k],l)).join('')}</div>`;
+   +`<h3>Effects</h3><div class="tagbox">${FX.map(([k,l])=>c('x',k,LY.fx[k],l)).join('')}</div>`
+   +`<h3>Logo</h3><div class="swrow">${LOGOS.map(l=>`<button type="button" class="lg${l.id===LY.logo.id?' on':''}" data-lg="${l.id}" aria-label="Logo"><img src="${l.src}" alt=""></button>`).join('')}${LOGOS.length<MAXLG?'<button type="button" class="lg lgAdd" data-lgadd="1" aria-label="Add logo">+</button>':''}</div>`
+   +(lyLogo()?`<div class="lyPhRow"><label class="lgSz">Size<input type="range" id="lyLgSz" min="8" max="70" value="${Math.round(LY.logo.w*100)}"></label><button type="button" data-lgdel="1">Remove</button></div>`:'')
+   +`<div class="sub" style="margin-top:6px">${!LOGOS.length?'Add a PNG logo (up to 3). It is saved in this browser.':lyLogo()?'Drag the logo on the collage to move it. Tap it here to hide it.':'Tap a logo to put it on the collage.'}${LOGOS.length>=MAXLG?' 3 logos max: remove one to add another.':''}</div>`;
+  if($('#lyLgSz'))$('#lyLgSz').oninput=e=>{LY.logo.w=e.target.value/100;lyFrame()},$('#lyLgSz').onchange=saveLy;
   $('#lyCol').oninput=e=>{LY.bg=e.target.value;LY.photoOn=false;saveLy();drawStyle();lyDraw()}}
-function saveLy(){try{localStorage.setItem('slabvault_story',JSON.stringify({bg:LY.bg,fmt:LY.fmt,scene:LY.scene,fx:LY.fx}))}catch(e){}}
+function saveLy(){try{localStorage.setItem('slabvault_story',JSON.stringify({bg:LY.bg,fmt:LY.fmt,scene:LY.scene,fx:LY.fx,logo:LY.logo}))}catch(e){}}
 $('#lyTpl').onclick=e=>{const b=e.target.closest('button');if(!b)return;LY.tpl=b.dataset.t;lyCtl();lyDraw()};
 /* Shuffle: new random order of the slabs (and new scatter for Pile) */
 $('#lyShuf').onclick=()=>{const a=LY.slots;if(a.length<2)return;const o=a.slice();do{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}}while(a.every((s,i)=>s===o[i]));LY.seed++;LY.free={};lyDraw()};
@@ -909,6 +920,9 @@ $('#lyStyle').onclick=()=>{$('#lyMain').hidden=true;$('#lyStyleP').hidden=false;
 $('#lyStyleDone').onclick=()=>{$('#lyStyleP').hidden=true;$('#lyMain').hidden=false;lyCtl()};
 $('#lyStyleB').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.pick)return $('#lyPhIn').click();
+  if(d.lgadd)return $('#lyLgIn').click();
+  if(d.lgdel){const l=lyLogo();if(l)ask('Remove logo?','This logo is deleted from this browser. You can add it again later.','Remove').then(y=>{if(!y)return;LOGOS=LOGOS.filter(x=>x!==l);saveLogos();LY.logo.id=null;saveLy();drawStyle();lyDraw()});return}
+  if(d.lg){LY.logo.id=LY.logo.id===d.lg?null:d.lg;saveLy();drawStyle();lyDraw();return}
   if(d.f)LY.fmt=d.f;else if(d.s){LY.scene=d.s;LY.photoOn=false}else if(d.c){LY.bg=d.c;LY.photoOn=false}else if(d.ph)LY.photoOn=true;
   else if(d.x){LY.fx[d.x]=!LY.fx[d.x];if(d.x==='glow'&&LY.fx.glow)LY.fx.shadow=false;if(d.x==='shadow'&&LY.fx.shadow)LY.fx.glow=false}
   saveLy();drawStyle();lyDraw()};
@@ -920,19 +934,32 @@ $('#lyPhIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
     LY.photo=c;LY.photoThumb=t.toDataURL('image/jpeg',.8);LY.photoOn=true;if(!$('#lyStyleP').hidden)drawStyle();lyDraw()}
   catch(x){toast('Can’t open that picture')}finally{URL.revokeObjectURL(u)}};
 
+/* add a logo: scaled to 800 px max, WebP (keeps transparency, small) or PNG, saved in localStorage */
+$('#lyLgIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||LOGOS.length>=MAXLG)return;const u=URL.createObjectURL(f);
+  try{const im=await loadOne(u,false),k=Math.min(1,800/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    let src=c.toDataURL('image/webp',.9);if(!/^data:image\/webp/.test(src))src=c.toDataURL('image/png');
+    const l={id:'lg'+Date.now().toString(36),src};LOGOS.push(l);if(!saveLogos()){LOGOS.pop();return toast('Can’t save the logo: this browser’s storage is full. Try a smaller picture.',5000)}
+    LY.logo.id=l.id;saveLy();if(!$('#lyStyleP').hidden)drawStyle();lyDraw()}
+  catch(x){toast('Can’t open that picture')}finally{URL.revokeObjectURL(u)}};
+
 /* tap a spot = change that slab (or add slabs if it is empty); drag a slab onto another spot = swap them */
 let lyDrag=null;
 function lyHit(e){const r=lyC.getBoundingClientRect(),x=(e.clientX-r.left)*lyC.width/r.width,y=(e.clientY-r.top)*lyC.height/r.height;return lyRects().sort((a,b)=>b.z-a.z).find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h)}
 function lyTarget(q){const t=$('#lyTgt');if(!q){t.hidden=true;return}const r=lyC.getBoundingClientRect(),k=r.width/lyC.width;
   Object.assign(t.style,{left:r.left+q.x*k+'px',top:r.top+q.y*k+'px',width:q.w*k+'px',height:q.h*k+'px'});t.hidden=false}
 function lyDragEnd(){lyDrag=null;$('#lyGhost').hidden=true;lyTarget(null)}
-lyC.onpointerdown=e=>{const q=lyHit(e);if(!q)return;lyDrag={q,x:e.clientX,y:e.clientY,on:false};try{lyC.setPointerCapture(e.pointerId)}catch(x){}};
-lyC.onpointermove=e=>{const d=lyDrag;if(!d)return;const s=LY.slots[d.q.slot],gh=$('#lyGhost');
+lyC.onpointerdown=e=>{const L=LY.logoR,r0=lyC.getBoundingClientRect(),ex=(e.clientX-r0.left)*lyC.width/r0.width,ey=(e.clientY-r0.top)*lyC.height/r0.height;
+  if(L&&ex>=L.x&&ex<=L.x+L.w&&ey>=L.y&&ey<=L.y+L.h){lyDrag={logo:true,x:e.clientX,y:e.clientY,on:false,lx:LY.logo.x,ly:LY.logo.y,k:lyC.width/r0.width};try{lyC.setPointerCapture(e.pointerId)}catch(x){}return}
+  const q=lyHit(e);if(!q)return;lyDrag={q,x:e.clientX,y:e.clientY,on:false};try{lyC.setPointerCapture(e.pointerId)}catch(x){}};
+lyC.onpointermove=e=>{const d=lyDrag;if(!d)return;
+  if(d.logo){if(!d.on&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;d.on=true;const [W,H]=lyDims();LY.logo.x=Math.max(0,Math.min(1,d.lx+(e.clientX-d.x)*d.k/W));LY.logo.y=Math.max(0,Math.min(1,d.ly+(e.clientY-d.y)*d.k/H));lyFrame();return}
+  const s=LY.slots[d.q.slot],gh=$('#lyGhost');
   if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<12||!s||oneSpot())return;d.on=true;
     if(LY.tpl==='pile'){d.free=true;d.k=lyC.width/lyC.getBoundingClientRect().width;d.cx=d.q.x+d.q.w/2;d.cy=d.q.y+d.q.h/2;d.z=++LY.zTop}else{gh.src=s.thumb||s.scan;gh.hidden=false}}
   if(d.free){const [W,H]=lyDims(),cx=Math.max(0,Math.min(W,d.cx+(e.clientX-d.x)*d.k)),cy=Math.max(0,Math.min(H,d.cy+(e.clientY-d.y)*d.k));LY.free[s.id]={x:cx/W,y:cy/H,z:d.z};lyFrame();return}
   gh.style.transform=`translate(${e.clientX}px,${e.clientY}px)`;const t=lyHit(e);lyTarget(t&&t.slot!==d.q.slot&&t.slot<LY.slots.length?t:null)};
 lyC.onpointerup=e=>{const d=lyDrag;lyDragEnd();if(!d)return;
+  if(d.logo){if(d.on){saveLy();lyDraw()}return}
   if(!d.on){LY.slot=d.q.slot;if(LY.slots[LY.slot]){$('#pkQ').value='';drawPick();$('#pick').showModal()}else openAdd();return}
   if(d.free)return lyDraw();
   const t=lyHit(e),a=LY.slots;if(t&&t.slot!==d.q.slot&&t.slot<a.length){[a[d.q.slot],a[t.slot]]=[a[t.slot],a[d.q.slot]];lyDraw()}};
@@ -1088,7 +1115,7 @@ $('#dDlPsa').onclick=async()=>{if(!cur||!cur.psaFront)return;toast('Downloading 
   try{db=await idbOpen();slabs=await all('slabs');mode='idb'}catch(e){mode='mem'}
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
   try{localStorage.removeItem('relay');localStorage.removeItem('slabvault_autonew')}catch(e){} /* settings of removed features (relay, bulk photo import) */
-  $('#storeInfo').textContent=mode==='idb'?'Your data stays on this device. Only downloading PSA scans contacts outside image servers: PSA page just opens that site.':'Storage unavailable in this browser.';
+  $('#storeInfo').textContent=mode==='idb'?'Your data and collage logos stay on this device (logos aren’t in backups). Only downloading PSA scans contacts outside image servers: PSA page just opens that site.':'Storage unavailable in this browser.';
   if(mode!=='idb'){$('#warn').textContent='This browser can’t save data from this file. Use ☰ → Save backup before closing.';$('#warn').style.display='block'}
   (async()=>{for(const s of slabs){if(s.scan&&!s.thumb&&s.scan.startsWith('data:')){try{const im=await loadImg(s.scan);s.thumb=toCanvas(im,420).toDataURL('image/jpeg',.8);await putS(s)}catch(e){}}}render()})();
   if(location.protocol==='https:'){
