@@ -16,6 +16,7 @@ body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;b
 #warn,header{flex:none}
 header{background:var(--bg);border-bottom:1px solid var(--line);padding:8px 12px}
 h1{font-size:17px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+.ttl{display:flex;flex-direction:column;gap:1px}#tally{font-size:12px;font-weight:400;color:var(--mut)}
 .bar{display:flex;gap:8px;margin-top:6px}.bar button{flex:1;padding:7px 10px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar #filtBtn{flex:none}
 #filtN:not(:empty){margin-left:6px;background:var(--acc);color:#111;border-radius:999px;padding:0 7px;font-size:12px}
@@ -131,7 +132,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
 <body>
 <div class="warn" id="warn"></div>
 <header>
-  <h1><span style="display:flex;align-items:center;gap:8px">Slab Vault<button type="button" id="aboutBtn" class="qbtn" aria-label="Where is my data?">?</button></span><span><button id="selBtn">Select</button> <button id="menuBtn" aria-label="Menu">☰</button></span></h1>
+  <h1><span class="ttl"><span style="display:flex;align-items:center;gap:8px">Slab Vault<button type="button" id="aboutBtn" class="qbtn" aria-label="Where is my data?">?</button></span><small id="tally" hidden></small></span><span><button id="selBtn">Select</button> <button id="menuBtn" aria-label="Menu">☰</button></span></h1>
   <input type="search" id="q" autocomplete="off" placeholder="Search cert #, card, grade…">
   <div class="bar"><button type="button" id="sortBtn">↕ <span id="sortLbl"></span></button><button type="button" id="filtBtn">⚙ Filter<b id="filtN"></b></button></div>
   <div class="cats" id="actRow"></div>
@@ -292,7 +293,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.17.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.18.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -389,8 +390,11 @@ function drawBar(n){const sk=SORTS.find(x=>x[0]===sortK);$('#sortLbl').textConte
   if(dupF)chips.push(`<button data-g="dup">Duplicates ✕</button>`);
   const show=chips.length||$('#q').value.trim();
   $('#actRow').innerHTML=show?chips.join('')+(n!=null?`<span class="cnt">${n} / ${slabs.length}</span>`:''):''}
+/* small count under the title (v3.18.0): whole vault, never filtered */
+function tally(){const n=slabs.length,sale=slabs.filter(s=>s.status==='For sale').length,T=$('#tally');T.hidden=!n;T.textContent=`${n} total · ${n-sale} collection · ${sale} for sale`}
 function render(){
   const L=$('#list'),q=$('#q').value.trim().toLowerCase();
+  tally();
   if(dupF){drawBar(null);return renderDupes(dupGroups(),q,L)}
   const a=sortSlabs(searched().filter(s=>passes(s)));
   drawBar(a.length);if($('#filtDlg').open)drawFilt();
