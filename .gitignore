@@ -1,16 +1,31 @@
-# User data — this repo is public, never commit any of it
-*.csv
-*backup*.json
-slab-vault-*.json
+# This repo is PUBLIC. Allowlist: everything is ignored except the files below.
+# A new app file must be added here on purpose (with a ! line) before it can be committed.
+# Never allow: backups, CSV files, scans, exported images, notes, .md files.
 
-# Exported images (scans, collages)
+/*
+
+# App (served by GitHub Pages)
+!/.gitignore
+!/index.html
+!/sw.js
+!/manifest.webmanifest
+!/icon-192.png
+!/icon-512.png
+
+# Test harness (made-up slabs only; tests/out/ stays ignored)
+!/tests/
+/tests/*
+!/tests/.gitattributes
+!/tests/.gitignore
+!/tests/*.html
+!/tests/run.sh
+!/tests/srv.py
+
+# Belt and braces, wherever they appear
+*.md
+*.csv
+*.json
 *.jpg
 *.jpeg
 *.webp
-slab-*.png
-
-# Data / export folders
-data/
-exports/
-backups/
-scans/
+*.mp4
