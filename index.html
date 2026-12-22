@@ -45,7 +45,7 @@ button.dan{border-color:var(--red);color:var(--red)}
 #fabMain .main{flex:none;height:52px;padding:0 22px;border-radius:26px;font-size:17px;font-weight:600;white-space:nowrap;box-shadow:0 4px 14px #000a}
 .pastebox{min-height:64px;border:1px dashed #4a5161;border-radius:10px;padding:10px 12px;color:var(--mut);font-size:14px;overflow:hidden;max-height:120px}
 .pastebox.ok{border-style:solid;border-color:var(--grn);color:var(--grn)}
-#crop canvas{width:100%;touch-action:none;display:block;background:#000;border-radius:8px}
+#crop canvas{width:auto;height:auto;max-width:100%;max-height:calc(94vh - 200px);max-height:calc(94dvh - 200px);margin:0 auto;touch-action:none;display:block;background:#000;border-radius:8px}
 dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:0;width:min(520px,96vw);max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#000b}
 .dh{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:1}
@@ -175,8 +175,8 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
 
 <dialog id="crop">
   <div class="dh"><h2>Crop the slab</h2><button type="button" data-close>✕</button></div>
-  <div class="db"><p class="sub" style="margin:0">Drag a box around the slab.</p><canvas id="cropC"></canvas>
-  <div class="btns"><button id="cropAll">Use whole image</button><button id="cropOk" class="pri">Use box</button></div></div>
+  <div class="db"><p class="sub" style="margin:0">Move the box onto the slab. Drag a corner to resize.</p><canvas id="cropC"></canvas>
+  <div class="btns"><button id="cropAll">Use whole image</button><button id="cropOk" class="pri">Save</button></div></div>
 </dialog>
 <dialog id="det">
   <div class="dh"><h2 id="dTitle"></h2><button type="button" data-close>✕</button></div>
@@ -292,7 +292,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.16.1</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.17.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -532,18 +532,31 @@ $('#dRmScan').onclick=async()=>{if(!confirm('Remove this scan?'))return;cur.scan
 let pend={};
 function drawDImg(s){const f=pend.front?pend.front.url:s&&s.scan,b=pend.back?pend.back.url:s&&s.back;
   $('#dImg').innerHTML=f||b?`${f?`<img src="${f}" alt="Front">`:''}${b?`<img src="${b}" alt="Back" style="max-width:48%">`:''}`:'No scan yet — tap Front scan';}
-/* crop step: drag a box around the slab (screenshots of the PSA page) */
+/* crop step (v3.17.0): opens with a 3:5 box already on the slab (biggest 3:5 box inside the trimmed picture).
+   Drag inside = move, drag a corner = resize, drag elsewhere = new box; always 3:5. The picture fits the screen so the buttons stay visible. */
+const CROP_R=3/5;
 function cropAsk(img){return new Promise(res=>{const C=$('#cropC'),W=img.width,H=img.height,k=Math.min(1,1400/Math.max(W,H));C.width=Math.round(W*k);C.height=Math.round(H*k);
-  const ctx=C.getContext('2d');let box=null,st=null;
-  const draw=()=>{ctx.drawImage(img,0,0,C.width,C.height);if(box){ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.rect(0,0,C.width,C.height);ctx.rect(box.x,box.y+box.h,box.w,-box.h);ctx.fill('evenodd');ctx.strokeStyle='#e0b84a';ctx.lineWidth=Math.max(2,C.width/250);ctx.strokeRect(box.x,box.y,box.w,box.h)}};
-  const pt=e=>{const r=C.getBoundingClientRect();return{x:(e.clientX-r.left)*C.width/r.width,y:(e.clientY-r.top)*C.height/r.height}};
-  C.onpointerdown=e=>{C.setPointerCapture(e.pointerId);st=pt(e);box=null;draw()};
-  C.onpointermove=e=>{if(!st)return;const p=pt(e);box={x:Math.min(st.x,p.x),y:Math.min(st.y,p.y),w:Math.abs(p.x-st.x),h:Math.abs(p.y-st.y)};draw()};
-  C.onpointerup=()=>{st=null;if(box&&(box.w<20||box.h<20)){box=null;draw()}};
+  const ctx=C.getContext('2d'),cw=C.width,ch=C.height;
+  const fit=a=>{let w=a.w,h=w/CROP_R;if(h>a.h){h=a.h;w=h*CROP_R}return{x:a.x+(a.w-w)/2,y:a.y+(a.h-h)/2,w,h}};
+  const tb=trimBox(img);let box=fit({x:tb.sx*k,y:tb.sy*k,w:tb.sw*k,h:tb.sh*k}),st=null,b0=null,how='',anc=null;
+  const draw=()=>{ctx.drawImage(img,0,0,cw,ch);ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.rect(0,0,cw,ch);ctx.rect(box.x,box.y+box.h,box.w,-box.h);ctx.fill('evenodd');
+    const lw=Math.max(2,cw/250),cs=Math.max(10,cw/18);ctx.strokeStyle='#e0b84a';ctx.lineWidth=lw;ctx.strokeRect(box.x,box.y,box.w,box.h);ctx.lineWidth=lw*2.5;
+    for(const[x,y,dx,dy]of[[box.x,box.y,1,1],[box.x+box.w,box.y,-1,1],[box.x,box.y+box.h,1,-1],[box.x+box.w,box.y+box.h,-1,-1]]){ctx.beginPath();ctx.moveTo(x+dx*cs,y);ctx.lineTo(x,y);ctx.lineTo(x,y+dy*cs);ctx.stroke()}};
+  const pt=e=>{const r=C.getBoundingClientRect();return{x:(e.clientX-r.left)*cw/r.width,y:(e.clientY-r.top)*ch/r.height}};
+  /* box from a fixed corner a towards point p, 3:5, kept inside the picture */
+  const span=(a,p)=>{const sx=p.x<a.x?-1:1,sy=p.y<a.y?-1:1;let w=Math.max(Math.abs(p.x-a.x),Math.abs(p.y-a.y)*CROP_R);
+    w=Math.min(w,sx<0?a.x:cw-a.x,(sy<0?a.y:ch-a.y)*CROP_R);const h=w/CROP_R;return{x:sx<0?a.x-w:a.x,y:sy<0?a.y-h:a.y,w,h}};
+  C.onpointerdown=e=>{try{C.setPointerCapture(e.pointerId)}catch(_){}const p=pt(e),tol=Math.max(24,cw/10);st=p;b0={...box};
+    const cn=[[box.x,box.y],[box.x+box.w,box.y],[box.x,box.y+box.h],[box.x+box.w,box.y+box.h]],d=cn.map(c=>Math.hypot(c[0]-p.x,c[1]-p.y)),i=d.indexOf(Math.min(...d));
+    if(d[i]<tol){how='size';anc={x:cn[3-i][0],y:cn[3-i][1]}}
+    else if(p.x>box.x&&p.x<box.x+box.w&&p.y>box.y&&p.y<box.y+box.h)how='move';else{how='new';anc=p}};
+  C.onpointermove=e=>{if(!st)return;const p=pt(e);
+    if(how==='move')box={...b0,x:Math.max(0,Math.min(cw-b0.w,b0.x+p.x-st.x)),y:Math.max(0,Math.min(ch-b0.h,b0.y+p.y-st.y))};else box=span(anc,p);draw()};
+  C.onpointerup=C.onpointercancel=()=>{st=null;if(box.w<20)box=b0;draw()};
   let done=false;const fin=v=>{if(done)return;done=true;$('#crop').close();res(v)};
   $('#cropAll').onclick=()=>fin(img);
-  $('#cropOk').onclick=()=>{if(!box)return toast('Drag a box around the slab first');const c=document.createElement('canvas');c.width=Math.round(box.w/k);c.height=Math.round(box.h/k);c.getContext('2d').drawImage(img,box.x/k,box.y/k,box.w/k,box.h/k,0,0,c.width,c.height);fin(c)};
-  $('#crop').onclose=()=>fin(null);draw();$('#crop').showModal()})}
+  $('#cropOk').onclick=()=>{const c=document.createElement('canvas');c.width=Math.round(box.w/k);c.height=Math.round(box.h/k);c.getContext('2d').drawImage(img,box.x/k,box.y/k,box.w/k,box.h/k,0,0,c.width,c.height);fin(c)};
+  $('#crop').onclose=()=>{if(!$('#crop').open)fin(null)};draw();$('#crop').showModal()})}
 /* one picker for every "add a scan by hand" button: camera or gallery */
 function pickScan(slab,side,after){scanTarget={s:slab,side,after};$('#oneIn').value='';$('#oneIn').click()}
 $('#dSetScan').onclick=()=>pickScan(cur,'front');

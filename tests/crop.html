@@ -1,0 +1,40 @@
+<script>
+/* v3.17.0: crop step opens with a 3:5 box on the slab, move / corner-resize keep 3:5, buttons visible without scrolling. Made-up picture only. */
+(function(){
+  const R=[];const ok=(n,c)=>R.push((c?'PASS ':'FAIL ')+n);const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const near=(a,b,t)=>Math.abs(a-b)<=(t||0.02);
+  /* a tall picture: dark background, light "slab" in the middle (like a phone photo or screenshot) */
+  const pic=document.createElement('canvas');pic.width=900;pic.height=2000;const g=pic.getContext('2d');
+  g.fillStyle='#101010';g.fillRect(0,0,900,2000);g.fillStyle='#d0d0d0';g.fillRect(150,400,600,1000);g.fillStyle='#c03030';g.fillRect(170,420,560,150);
+  const ev=(t,x,y)=>{const r=cropC.getBoundingClientRect();cropC.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:1,clientX:r.left+x*r.width/cropC.width,clientY:r.top+y*r.height/cropC.height}))};
+  addEventListener('load',()=>setTimeout(async()=>{
+    try{
+      for(let i=0;i<50&&mode==='';i++)await wait(100);
+      let p=cropAsk(pic);await wait(100);
+      ok('crop dialog opens',crop.open);
+      const b=cropOk.getBoundingClientRect(),a=cropAll.getBoundingClientRect();
+      ok('Save and Use whole image visible without scrolling ('+Math.round(b.bottom)+' <= '+innerHeight+')',b.bottom<=innerHeight&&a.bottom<=innerHeight&&b.height>0);
+      ok('picture fits inside the dialog',cropC.getBoundingClientRect().height<=innerHeight*.94);
+      ok('button says Save',cropOk.textContent==='Save');
+      cropOk.click();let c=await p;
+      ok('preset box is 3:5 ('+c.width+'x'+c.height+')',c&&near(c.width/c.height,0.6));
+      ok('preset box sits on the slab, not the whole picture',c.height<1500&&c.height>=900);
+      /* move: drag from the middle of the box */
+      p=cropAsk(pic);await wait(100);const k=cropC.width/900;
+      ev('pointerdown',450*k,900*k);ev('pointermove',450*k,700*k);ev('pointerup',450*k,700*k);cropOk.click();c=await p;
+      ok('moving keeps the size and 3:5',near(c.width/c.height,0.6)&&c.height>=900);
+      /* resize from a corner: shrink */
+      p=cropAsk(pic);await wait(100);
+      const sx=cropC.width,sy=cropC.height;ev('pointerdown',sx*.95,sy*.95);ev('pointerup',sx*.95,sy*.95);
+      ev('pointerdown',150*k,400*k);ev('pointermove',300*k,600*k);ev('pointerup',300*k,600*k);cropOk.click();c=await p;
+      ok('corner drag resizes, still 3:5 ('+c.width+'x'+c.height+')',near(c.width/c.height,0.6)&&c.height<1000);
+      /* new box drawn outside, kept inside the picture */
+      p=cropAsk(pic);await wait(100);ev('pointerdown',20*k,20*k);ev('pointermove',890*k,1990*k);ev('pointerup',890*k,1990*k);cropOk.click();c=await p;
+      ok('new box: 3:5 and inside the picture ('+c.width+'x'+c.height+')',near(c.width/c.height,0.6)&&c.width<=900&&c.height<=2000);
+      p=cropAsk(pic);await wait(100);cropAll.click();c=await p;ok('Use whole image keeps the picture',c===pic);
+      p=cropAsk(pic);await wait(100);crop.close();c=await p;ok('closing cancels',c===null);
+    }catch(e){R.push('FAIL exception: '+e.message+' '+(e.stack||'').split('\n')[1])}
+    fetch('/result',{method:'POST',body:R.join('\n')+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none')}).catch(()=>{});
+  },800));
+})();
+</script>
