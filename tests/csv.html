@@ -69,6 +69,11 @@
       msgs=[];await runCsv(out);
       ok('round trip: no preview (nothing to change)',msgs.length===0);
       ok('round trip: storage unchanged',(await all('slabs')).length===7&&(await get('300000001')).name==='New Name');
+      /* v3.19.0: Pop higher removed: not exported, a POP HIGHER column is ignored, stored values are left alone */
+      ok('export header has no POP HIGHER',!/HIGHER/.test(hdr));
+      answer=true;msgs=[];await runCsv('CERT,POP HIGHER\n300000001,9\n300000002,4');
+      ok('POP HIGHER column changes nothing',msgs.length===0&&(await get('300000001')).popHigher===1&&(await get('300000002')).popHigher==null);
+      ok('Edit Slab has no Pop higher field',!document.getElementById('dPopH'));
 
       /* 4. Sync: Cancel at preview also blocks removal */
       answer=false;msgs=[];await runCsv('CERT,NAME\n300000001,Renamed Again',csvIn);

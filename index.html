@@ -191,7 +191,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <label>Cert #<input id="dCert" inputmode="numeric" autocomplete="off"></label>
     <label>Card<input id="dName"></label>
     <div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px"><label>#<input id="dNum"></label><label>Set<input id="dSet"></label><label>Grade<input id="dGrade"></label></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Pop (same grade)<input id="dPop" inputmode="numeric" placeholder="e.g. 3"></label><label>Pop higher<input id="dPopH" inputmode="numeric" placeholder="e.g. 0"></label></div>
+    <label>Pop (same grade)<input id="dPop" inputmode="numeric" placeholder="e.g. 3"></label>
     <div class="sub" id="dPopDate" style="margin-top:-6px"></div>
     <label>Grader<select id="dGrader"><option>PSA</option><option>CGC</option><option>BGS</option><option>SGC</option><option>TAG</option></select></label>
     <label>Status<select id="dStatus"><option>Collection</option><option>For sale</option></select></label>
@@ -293,7 +293,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <h3>Advanced</h3>
     <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.18.2</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.19.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -422,7 +422,7 @@ function cardEl(s){const h=cardHTML(s),c=CARDS.get(s.id);if(c&&c.h===h)return c.
   const t=document.createElement('template');t.innerHTML=h;const el=t.content.firstElementChild;CARDS.set(s.id,{h,el});return el}
 function cardHTML(s,badge){const gr=s.grader||(s.cert.length===10?'CGC':'PSA');
   return `<div class="c${sel.has(s.id)?' sel':''}" data-id="${s.id}"><span class="ck">${sel.has(s.id)?'✓':''}</span>${badge||''}${!badge&&s.isNew?'<span class="stb keep" style="left:6px;right:auto;top:auto;bottom:6px">NEW</span>':''}${!badge&&s.status&&s.status!=='Collection'?`<span class="stb">${s.status.toUpperCase()}</span>`:''}<div class="th">${s.scan?`<img loading="lazy" decoding="async" src="${s.thumb||s.scan}" alt="">`:`<button class="addscan" data-add="${s.id}">+ Add scan</button>`}<button class="fav${s.fav?' on':''}" data-fav="${s.id}" aria-label="${s.fav?'Remove from':'Add to'} favourites"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.9 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.7 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z"/></svg></button></div>
-    <div class="ci"><div class="cert">#${esc(s.cert)}</div><div class="sub">${esc([s.name&&(s.name+(s.num?' #'+s.num:'')),s.grade&&(gr+' '+s.grade),s.pop!=null&&('Pop '+s.pop+(s.popHigher===0?' top':''))].filter(Boolean).join(' · '))||'&nbsp;'}</div>${s.set?`<div class="sub">${esc(s.set)}</div>`:''}${s.cat?`<span class="tg">${esc(s.cat)}</span>`:''}${(s.tags||[]).map(t=>`<span class="tg tt">#${esc(t)}</span>`).join('')}</div></div>`}
+    <div class="ci"><div class="cert">#${esc(s.cert)}</div><div class="sub">${esc([s.name&&(s.name+(s.num?' #'+s.num:'')),s.grade&&(gr+' '+s.grade),s.pop!=null&&('Pop '+s.pop)].filter(Boolean).join(' · '))||'&nbsp;'}</div>${s.set?`<div class="sub">${esc(s.set)}</div>`:''}${s.cat?`<span class="tg">${esc(s.cat)}</span>`:''}${(s.tags||[]).map(t=>`<span class="tg tt">#${esc(t)}</span>`).join('')}</div></div>`}
 
 /* ---------- duplicates: same card (+ same version) ---------- */
 const nrm=v=>String(v||'').toLowerCase().replace(/team rocket's/g,"rocket's").replace(/[^a-z0-9]/g,'');
@@ -488,7 +488,7 @@ function openDet(s){
   cur=s;const n=!s;s=s||blank('');listEdit('#dTags','#dCatEd',false);listEdit('#dTagz','#dTagEd',false);
   $('#dTitle').textContent=n?'New slab':'#'+s.cert;
   pend={};drawDImg(s);
-  $('#dCert').value=s.cert;$('#dName').value=s.name;$('#dGrade').value=s.grade;$('#dNum').value=s.num||'';$('#dSet').value=s.set||'';$('#dPop').value=s.pop??'';$('#dPopH').value=s.popHigher??'';showPopDate(s.popDate);dCat=s.cat||'';drawDTags();dTagz=[...(s.tags||[])];drawDTagz();
+  $('#dCert').value=s.cert;$('#dName').value=s.name;$('#dGrade').value=s.grade;$('#dNum').value=s.num||'';$('#dSet').value=s.set||'';$('#dPop').value=s.pop??'';showPopDate(s.popDate);dCat=s.cat||'';drawDTags();dTagz=[...(s.tags||[])];drawDTagz();
   $('#dDel').style.display=n?'none':'';$('#dRmScan').style.display=s.scan||s.back?'':'none';pendPsa=null;resetPaste();psaState(s,n);$('#dStatus').value=s.status||'Collection';$('#dGrader').value=s.grader||(s.cert.length===10?'CGC':'PSA');
   $('#det').showModal();if(n)setTimeout(()=>$('#dCert').focus(),50);
 }
@@ -526,7 +526,7 @@ $('#dSave').onclick=async()=>{
   const d=byCert(c);if(d&&d!==cur)return toast('#'+c+' is already in your list');
   const s=cur||blank(c);s.cert=c;s.name=$('#dName').value.trim();s.grade=$('#dGrade').value.trim();s.num=$('#dNum').value.trim();s.set=$('#dSet').value.trim();s.cat=dCat;s.tags=[...dTagz];s.isNew=false;s.status=$('#dStatus').value;s.grader=$('#dGrader').value;
   /* popDate = today when: new slab, PSA page pasted, or pop numbers changed */
-  let stamp=!cur||!!pendPsa;{const pn=v=>v.trim()===''?null:+v.replace(/\D/g,''),a=pn($('#dPop').value),b=pn($('#dPopH').value);if(a!==(s.pop??null)||b!==(s.popHigher??null)){s.pop=a;s.popHigher=b;stamp=true}}if(stamp)s.popDate=today();
+  let stamp=!cur||!!pendPsa;{const pn=v=>v.trim()===''?null:+v.replace(/\D/g,''),a=pn($('#dPop').value);if(a!==(s.pop??null)){s.pop=a;stamp=true}}if(stamp)s.popDate=today();
   if(pend.front){setScan(s,pend.front);s.src='photo';s.online=false}if(pend.back)setScan(s,pend.back,'back');pend={};if(pendPsa){const P=pendPsa;if(P.year)s.year=P.year;if(P.psaSet)s.psaSet=P.psaSet;if(P.psaFront)s.psaFront=P.psaFront;if(P.psaBack)s.psaBack=P.psaBack;pendPsa=null}s.updatedAt=Date.now();
   const isNew=!cur;if(isNew)slabs.push(s);await putS(s);$('#det').close();render();if(overlay==='vw')vwLoad();toast(cur?'Saved':'Added #'+c);
   if(s.psaFront&&(!s.scan||s.src==='photo')&&s.src!=='psa'){getPsaImg(s.psaFront).then(async f=>{if(!f||f.online&&s.scan)return;setScan(s,f);s.online=!!f.online;s.src=f.online?'psa-link':'psa';const b=await getPsaImg(s.psaBack);if(b)s.back=b.url;await putS(s);render();toast('Official PSA scan saved for #'+s.cert)})}
@@ -607,7 +607,7 @@ $('#csvIn').onclick=async e=>{if(e)addOnly=false;
   col.grade=find(/grade(?!r)|note psa/);col.cat=find(/categor|cat[ée]gor|^cat$|^type$/);
   col.set=find(/^set$|^set |s[ée]rie|series|^product|^produit/);col.num=find(/^#$|^no\.?$|^card ?#|^number$/);
   col.name=find(/name|card|player|carte|nom|desc|subject|title/);if(col.name===col.num)col.name=null;
-  col.grader=find(/grader|grading|company/);col.status=find(/^status|^statut/);col.fav=find(/^fav|^favori/);col.psaset=find(/^psa set/);col.front=find(/img_front|front/);col.back=find(/img_back|back/);col.year=find(/^year$|ann[ée]e/);col.popH=find(/pop.*(higher|sup)/);col.pop=find(/^(psa )?pop(ulation)?$/);col.popDate=find(/^pop date/);
+  col.grader=find(/grader|grading|company/);col.status=find(/^status|^statut/);col.fav=find(/^fav|^favori/);col.psaset=find(/^psa set/);col.front=find(/img_front|front/);col.back=find(/img_back|back/);col.year=find(/^year$|ann[ée]e/);col.pop=find(/^(psa )?pop(ulation)?$/);col.popDate=find(/^pop date/);
   let data=rows.slice(1);
   if(col.cert==null){if(okCert(certOf(rows[0][0]))){col.cert=0;data=rows}else return toast('No cert column found in the sheet',5000)}
   const onlyAdd=addOnly;addOnly=false;
@@ -618,7 +618,7 @@ $('#csvIn').onclick=async e=>{if(e)addOnly=false;
   for(const r of data){const c=certOf(r[col.cert]);if(!okCert(c)){if(r.some(x=>x.trim()))noCert++;continue}if(seen.has(c))continue;seen.add(c);
     const v={name:get(r,'name'),grade:get(r,'grade'),set:get(r,'set'),num:get(r,'num'),year:get(r,'year'),grader:get(r,'grader').toUpperCase(),psaFront:get(r,'front'),psaBack:get(r,'back')};
     if(col.psaset!=null)v.psaSet=get(r,'psaset');
-    for(const [k,f] of [['pop','pop'],['popHigher','popH']])if(col[f]!=null&&/\d/.test(get(r,f)))v[k]=+get(r,f).replace(/\D/g,'');
+    if(col.pop!=null&&/\d/.test(get(r,'pop')))v.pop=+get(r,'pop').replace(/\D/g,'');
     if(col.popDate!=null){const d=get(r,'popDate');if(d){const m=d.match(/^(\d{4}-\d{2}-\d{2})(?:[ T][\d:.]*)?$/);if(m)v.popDate=m[1];else badDate++}}
     if(col.fav!=null&&/^(yes|oui|1|x|true|♥)$/i.test(get(r,'fav')))v.fav=true;
     if(col.status!=null){const t=get(r,'status').toLowerCase();if(t){const st=/sale|vend/.test(t)?'For sale':/collec/.test(t)?'Collection':'';if(st)v.status=st;else badSt++}}
@@ -629,9 +629,9 @@ $('#csvIn').onclick=async e=>{if(e)addOnly=false;
     const eff=k=>k==='grader'?(s.grader||(s.cert.length===10?'CGC':'PSA')):k==='status'?(s.status||'Collection'):(s[k]??'');
     const p={};for(const k in v)if(v[k]!=null&&v[k]!==''&&v[k]!==false&&v[k]!==eff(k))p[k]=v[k];
     /* pop changed without a POP DATE in the CSV: date it today */
-    if(('pop' in p||'popHigher' in p)&&!v.popDate&&s.popDate!==today())p.popDate=today();
+    if('pop' in p&&!v.popDate&&s.popDate!==today())p.popDate=today();
     if(Object.keys(p).length){upds.push([s,p]);for(const k in p)nf[k]=(nf[k]||0)+1}}
-  const LBL={name:'name',grade:'grade',set:'set',num:'#',year:'year',grader:'grader',psaFront:'scan link',psaBack:'back scan link',psaSet:'PSA set',pop:'pop',popHigher:'pop higher',popDate:'pop date',fav:'favourite',status:'status',cat:'category'};
+  const LBL={name:'name',grade:'grade',set:'set',num:'#',year:'year',grader:'grader',psaFront:'scan link',psaBack:'back scan link',psaSet:'PSA set',pop:'pop',popDate:'pop date',fav:'favourite',status:'status',cat:'category'};
   const skipped=[noCert&&`${noCert} row(s) without a valid cert`,badDate&&`${badDate} POP DATE value(s) not in YYYY-MM-DD`,badSt&&`${badSt} unknown status value(s)`].filter(Boolean);
   if(adds.length||upds.length){
     const msg=`This CSV will add ${adds.length} slab(s) and change ${upds.length}.`+(upds.length?`\nChanges: ${Object.entries(nf).map(([k,n])=>`${LBL[k]||k} ×${n}`).join(', ')}`:'')+(skipped.length?`\nIgnored: ${skipped.join('; ')}`:'')+`\n\nOK = apply · Cancel = change nothing`;
@@ -645,7 +645,7 @@ $('#csvIn').onclick=async e=>{if(e)addOnly=false;
   if(slabs.some(s=>s.psaFront&&s.src!=='psa'))setTimeout(()=>$('#psaImgs').onclick(),700);
 };
 $('#csvOut').onclick=()=>{const q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
-  deliver(`Slab Vault ${today()}.csv`,'﻿'+[['NAME','#','SET','CERT','CATEGORY','STATUS','FAVOURITE','GRADER','GRADE','YEAR','PSA SET','POP','POP HIGHER','POP DATE','HAS SCAN','IMG_FRONT','IMG_BACK'].map(q).join(',')].concat([...slabs].sort((a,b)=>a.cert.localeCompare(b.cert,undefined,{numeric:true})).map(s=>[s.name,s.num||'',s.set||'',s.cert,s.cat||'',s.status||'Collection',s.fav?'yes':'',s.grader||(s.cert.length===10?'CGC':'PSA'),s.grade,s.year||'',s.psaSet||'',s.pop??'',s.popHigher??'',s.popDate||'',s.scan?'yes':'no',s.psaFront||'',s.psaBack||''].map(q).join(','))).join('\r\n'),'text/csv')};
+  deliver(`Slab Vault ${today()}.csv`,'﻿'+[['NAME','#','SET','CERT','CATEGORY','STATUS','FAVOURITE','GRADER','GRADE','YEAR','PSA SET','POP','POP DATE','HAS SCAN','IMG_FRONT','IMG_BACK'].map(q).join(',')].concat([...slabs].sort((a,b)=>a.cert.localeCompare(b.cert,undefined,{numeric:true})).map(s=>[s.name,s.num||'',s.set||'',s.cert,s.cat||'',s.status||'Collection',s.fav?'yes':'',s.grader||(s.cert.length===10?'CGC':'PSA'),s.grade,s.year||'',s.psaSet||'',s.pop??'',s.popDate||'',s.scan?'yes':'no',s.psaFront||'',s.psaBack||''].map(q).join(','))).join('\r\n'),'text/csv')};
 $('#bkBtn').onclick=()=>deliver(`slab-vault-backup-${today()}.json`,JSON.stringify({app:'slabvault',version:2,exported:new Date().toISOString(),slabs}),'application/json');
 $('#rsBtn').onclick=async()=>{
   const f=await pick('.json,application/json');if(!f)return;let d;
@@ -686,7 +686,9 @@ function vwLoad(){const s=V.list[V.i];if(!s)return closeOverlay();if(V.side==='b
   $('#vwCert').textContent='#'+s.cert;$('#vwSub').textContent=[s.name&&(s.name+(s.num?' #'+s.num:'')),s.set,s.cat].filter(Boolean).join(' · ');
   $('#vwFlip').style.display=s.back?'':'none';$('#vwAddBack').style.display=s.back?'none':'';$('#vwFlip').textContent=V.side==='back'?'Front side':'Back side';
   $('#vwCount').textContent=`${V.i+1} / ${V.list.length}`;$('#vwFav').classList.toggle('on',!!s.fav);
-  vImg.onload=vwFit;vImg.src=vwSrc();if(vImg.complete&&vImg.naturalWidth)vwFit();
+  /* drop the previous picture first, or it stays on screen until the new one is decoded (v3.18.3) */
+  const src=vwSrc();if(vImg.getAttribute('src')!==src)vImg.removeAttribute('src');
+  vImg.onload=vwFit;vImg.src=src;if(vImg.complete&&vImg.naturalWidth)vwFit();
   vCan.hidden=true;vImg.style.visibility='';E.thumbs=null;eShow();if(!$('#vwEnh').classList.contains('off'))eDraw()}
 function vwFit(){const W=stage.clientWidth,H=stage.clientHeight,iw=vImg.naturalWidth||1,ih=vImg.naturalHeight||1;
   const k=Math.min(W/iw,H/ih)*.96;V.fw=iw*k;V.fh=ih*k;for(const e of [vImg,vCan]){e.style.width=V.fw+'px';e.style.height=V.fh+'px'}
@@ -919,7 +921,7 @@ function drawSlab(ctx,im,r,s,fg,k){const F=LY.fx,b=trimBox(im),lab=F.labels&&!r.
   const sh=()=>{if(F.glow){ctx.shadowColor=lum(LY.bg)>.55?'rgba(255,190,60,.9)':'rgba(255,225,140,.85)';ctx.shadowBlur=Math.max(24,r.w*.16)}else if(F.shadow){ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=Math.max(10,r.w*.09);ctx.shadowOffsetY=r.w*.035}};
   if(fr){ctx.save();sh();ctx.fillStyle='#fbfbf8';ctx.fillRect(-dw/2-fr,-dh/2-fr,dw+2*fr,dh+fr*3.6);ctx.restore()}else sh();
   ctx.drawImage(im,b.sx,b.sy,b.sw,b.sh,-dw/2,-dh/2,dw,dh);ctx.shadowColor='transparent';
-  if(F.pop&&s&&s.pop!=null&&r.src!=='back'){const t=s.pop===1&&s.popHigher===0?'1 OF 1':'POP '+s.pop,fs=Math.max(16,Math.round(dw*.085));ctx.font=fontOf(800,fs);const tw=ctx.measureText(t).width+fs*1.1,th=fs*1.6,bx=dw/2-tw-dw*.04,by=-dh/2+dh*.2;
+  if(F.pop&&s&&s.pop!=null&&r.src!=='back'){const t='POP '+s.pop,fs=Math.max(16,Math.round(dw*.085));ctx.font=fontOf(800,fs);const tw=ctx.measureText(t).width+fs*1.1,th=fs*1.6,bx=dw/2-tw-dw*.04,by=-dh/2+dh*.2;
     ctx.fillStyle=s.pop<=5?'#e8c35a':'rgba(15,17,21,.85)';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,tw,th,th/2):ctx.rect(bx,by,tw,th);ctx.fill();ctx.fillStyle=s.pop<=5?'#111':'#fff';ctx.textAlign='center';ctx.fillText(t,bx+tw/2,by+th*.7)}
   if(F.refl&&!r.rot&&!fr){ctx.drawImage(slabCanvas(im,b,dw,dh),-dw/2,dh/2+Math.max(3,dh*.012))}
   ctx.restore();
@@ -935,7 +937,7 @@ async function lyDraw(exp){const my=++lyBusy,ctx=lyC.getContext('2d'),R=lyRects(
     else if(!exp){ctx.save();ctx.translate(r.x+r.w/2,r.y+r.h/2);if(r.rot)ctx.rotate(r.rot*Math.PI/180);ctx.globalAlpha=.4*r.alpha;ctx.strokeStyle=fg;ctx.setLineDash([14,10]);ctx.lineWidth=3;ctx.strokeRect(-r.w/2+6,-r.h/2+6,r.w-12,r.h-12);
       ctx.globalAlpha=.7*r.alpha;ctx.fillStyle=fg;ctx.textAlign='center';ctx.font=fontOf(600,Math.round(Math.min(40,r.w*.13)));ctx.fillText(r.src==='back'&&s?'No back scan':s?'':'+ Add slabs',0,10);ctx.restore()}}
   if(d&&d.type==='fb'){ctx.fillStyle=fg;ctx.globalAlpha=.75;ctx.font=fontOf(600,Math.round(34*k));const q=R[0],q2=R[1];ctx.textAlign='center';ctx.fillText('FRONT',q.x+q.w/2,d.y);ctx.fillText('BACK',q2.x+q2.w/2,d.y);ctx.globalAlpha=1}
-  if(LY.tpl==='solo'&&LY.slots[0]&&LY.slots[0].pop!=null){const s=LY.slots[0],q=R[0];ctx.save();ctx.textAlign='center';ctx.fillStyle=acc;ctx.font=fontOf(800,Math.round(64*k));const cy2=q.y+q.h+(LY.fx.refl?q.h*.24:30*k)+60*k;ctx.fillText(s.pop===1?'1 of 1':'1 of '+s.pop,W/2,cy2);ctx.fillStyle=fg;ctx.globalAlpha=.75;ctx.font=fontOf(500,Math.round(30*k));ctx.fillText(`graded ${(s.grader||'PSA')} ${s.grade}${s.popHigher===0?' · none higher':''}`,W/2,cy2+50*k);ctx.restore()}
+  if(LY.tpl==='solo'&&LY.slots[0]&&LY.slots[0].pop!=null){const s=LY.slots[0],q=R[0];ctx.save();ctx.textAlign='center';ctx.fillStyle=acc;ctx.font=fontOf(800,Math.round(64*k));const cy2=q.y+q.h+(LY.fx.refl?q.h*.24:30*k)+60*k;ctx.fillText(s.pop===1?'1 of 1':'1 of '+s.pop,W/2,cy2);ctx.fillStyle=fg;ctx.globalAlpha=.75;ctx.font=fontOf(500,Math.round(30*k));ctx.fillText(`graded ${(s.grader||'PSA')} ${s.grade}`,W/2,cy2+50*k);ctx.restore()}
   LY.logoR=null;if(lim){const L=LY.logo,lw=L.w*W,lh=lw*lim.height/lim.width;LY.logoR={x:L.x*W-lw/2,y:L.y*H-lh/2,w:lw,h:lh};ctx.drawImage(lim,LY.logoR.x,LY.logoR.y,lw,lh)}}
 const oneSpot=()=>LY.tpl==='solo'||LY.tpl==='fb';
 /* Spotlight and Front + back show one slab, so they are offered only when the collage has one (or none yet) */
@@ -1127,9 +1129,9 @@ function usePaste(h,t){t=t||'';const src=/<(?:html|head|body|meta|div|img)\b/i.t
   if(!typed&&o.cert)$('#dCert').value=o.cert;
   $('#dName').value=tcase(o.subject);if(o.num)$('#dNum').value=o.num;$('#dSet').value=o.variety||o.brand||$('#dSet').value;$('#dGrader').value='PSA';
   const g=(o.grade.match(/(\d+(\.5)?)(\s*\(\w+\))?\s*$/)||[]);const gr=g[1]?g[1]+(g[3]||''):(/authentic/i.test(o.grade)?'Authentic':'');if(gr)$('#dGrade').value=gr;
-  pendPsa={year:o.year,psaSet:[o.brand,o.variety].filter(Boolean).join(' · '),psaFront:o.front,psaBack:o.back};showPopDate(today(),' (after Save)');if(o.pop!=null)$('#dPop').value=o.pop;if(o.popHigher!=null)$('#dPopH').value=o.popHigher;
+  pendPsa={year:o.year,psaSet:[o.brand,o.variety].filter(Boolean).join(' · '),psaFront:o.front,psaBack:o.back};showPopDate(today(),' (after Save)');if(o.pop!=null)$('#dPop').value=o.pop;
   if(!dCat){const u=pendPsa.psaSet.toUpperCase();dCat=/PRIZE PACK/.test(u)?'Prize':/\bSVP\b|BLACK STAR/.test(u)?'Black Star':(o.year&&+o.year<=2010)?'Vintage':/STAMP|PURCHASE BONUS|STAFF|PRERELEASE/.test(u)?'Stamped':'';drawDTags()}
-  b.className='pastebox ok';b.textContent=`Filled: ${[tcase(o.subject),o.num&&'#'+o.num,gr&&'PSA '+gr,o.year,o.pop!=null&&'pop '+o.pop+(o.popHigher!=null?' ('+o.popHigher+' higher)':''),o.front&&'scan link found'].filter(Boolean).join(' · ')}.${o.pop==null?' Pop not in the copied text: type it below.':''} Check, then Save.`}
+  b.className='pastebox ok';b.textContent=`Filled: ${[tcase(o.subject),o.num&&'#'+o.num,gr&&'PSA '+gr,o.year,o.pop!=null&&'pop '+o.pop,o.front&&'scan link found'].filter(Boolean).join(' · ')}.${o.pop==null?' Pop not in the copied text: type it below.':''} Check, then Save.`}
 /* ---------- read pasted PSA cert page text (details + scan links) ---------- */
 /* "PSA Estimate" and "Sales History" are listed only as stop labels so their values (prices) are never captured. */
 /* label → value reader for flattened text (works when the copy has no line breaks) */
