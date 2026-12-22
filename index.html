@@ -296,7 +296,7 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <p id="storeInfo"></p>
     <h3>Advanced</h3>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.21.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.21.1</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -659,13 +659,13 @@ function psaBtnState(){const B=$('#psaImgs'),left=slabs.filter(s=>s.psaFront&&s.
   B.disabled=!left;B.classList.toggle('done',!left&&any);B.textContent=left?`Download PSA scans (${left} left)`:any?'PSA scans downloaded ✔':'No PSA scan links yet'}
 $('#menuBtn').onclick=()=>{psaBtnState();$('#menu').showModal()};
 $('#aboutBtn').onclick=()=>{$('#about').showModal()};
-/* Edit Slab: one line about the slab's PSA scans (v3.16.0). PSA certs only; links come from a CSV (no lookup yet, ROADMAP 14). */
+/* Edit Slab: one line about the slab's PSA scans (v3.16.0). PSA certs only; links come from a CSV with IMG_FRONT / IMG_BACK. */
 const PSA_HELP={done:"PSA's scans are saved in the app. Their links stay in your CSV export (IMG_FRONT / IMG_BACK).",
   avail:"Download PSA scan saves PSA's pictures in the app, so you can use them in collages and Save image, even offline.",
-  none:"PSA scan links can't be looked up yet. Meanwhile, add your own pictures: Front scan / Back scan above, + Add scan on the card, or Replace in the viewer. If you have a CSV with IMG_FRONT / IMG_BACK links, Menu → Update from CSV adds them."};
+  none:"This slab has no PSA scan links. Add your own pictures: Front scan / Back scan above, + Add scan on the card, or Replace in the viewer. If you have a CSV with IMG_FRONT / IMG_BACK links, Menu → Update from CSV adds them."};
 function psaState(s,n){const st=$('#dPsaSt'),psa=(s.grader||(s.cert.length===10?'CGC':'PSA'))==='PSA';
   const k=n||!psa?'':s.psaFront?(s.src==='psa'?'done':'avail'):'none';
-  st.hidden=!k;st.classList.toggle('ok',k==='done'||k==='avail');$('#dPsaTx').textContent=k==='done'?'PSA scans downloaded ✔':k==='avail'?'Scan URLs available ✔':'Scan URLs currently unavailable';
+  st.hidden=!k;st.classList.toggle('ok',k==='done'||k==='avail');$('#dPsaTx').textContent=k==='done'?'PSA scans downloaded ✔':k==='avail'?'Scan URLs available ✔':'No PSA scan links';
   $('#dPsaHelp').textContent=PSA_HELP[k]||'';$('#dPsaHelp').hidden=true;$('#dPsaQ').setAttribute('aria-expanded','false');
   $('#dDlPsa').style.display=k==='avail'?'':'none'}
 $('#dPsaQ').onclick=()=>{const p=$('#dPsaHelp'),open=p.hidden;p.hidden=!open;$('#dPsaQ').setAttribute('aria-expanded',open)};

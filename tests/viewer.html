@@ -93,7 +93,7 @@
             Object.assign(blank('91000013'),{name:'None'}),Object.assign(blank('9100000014'),{name:'Cgc'})];slabs.push(...P);
        const st=()=>[shown(dPsaSt)?dPsaTx.textContent:'',shown(dDlPsa),dPsaSt.classList.contains('ok')];
        openDet(P[0]);await wait(30);let r=st();ok('downloaded: line, no button ('+r[0]+')',r[0]==='PSA scans downloaded ✔'&&!r[1]&&r[2]);det.close();
-       openDet(P[2]);await wait(30);r=st();ok('no links: unavailable line, no button',r[0]==='Scan URLs currently unavailable'&&!r[1]&&!r[2]);
+       openDet(P[2]);await wait(30);r=st();ok('no links: unavailable line, no button',r[0]==='No PSA scan links'&&!r[1]&&!r[2]);
        ok('? folded on open',!shown(dPsaHelp)&&dPsaQ.getAttribute('aria-expanded')==='false');
        dPsaQ.click();await wait(20);ok('? opens the own-pictures help',shown(dPsaHelp)&&/Front scan/.test(dPsaHelp.textContent)&&/Update from CSV/.test(dPsaHelp.textContent));det.close();
        openDet(P[2]);await wait(20);ok('? folded again on reopen',!shown(dPsaHelp));det.close();
