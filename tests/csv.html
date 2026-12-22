@@ -75,9 +75,10 @@
       ok('POP HIGHER column changes nothing',msgs.length===0&&(await get('300000001')).popHigher===1&&(await get('300000002')).popHigher==null);
       ok('Edit Slab has no Pop higher field',!document.getElementById('dPopH'));
 
-      /* 4. Sync: Cancel at preview also blocks removal */
-      answer=false;msgs=[];await runCsv('CERT,NAME\n300000001,Renamed Again',csvIn);
-      ok('sync+cancel: nothing removed or renamed',slabs.length===7&&(await all('slabs')).length===7&&(await get('300000001')).name==='New Name');
+      /* 4. v3.20.0: Sync from spreadsheet removed; Update with a short file never removes slabs */
+      ok('no Sync button left',!document.getElementById('csvIn')&&!/sync/i.test(menu.textContent));
+      answer=true;msgs=[];await runCsv('CERT,NAME\n300000001,Renamed Again');
+      ok('update with one row: nothing removed, only that slab renamed',msgs.length===1&&!/remove/i.test(msgs.join(' '))&&slabs.length===7&&(await all('slabs')).length===7&&(await get('300000001')).name==='Renamed Again');
       ok('version label '+appVer.textContent,/^v\d+\.\d+\.\d+$/.test(appVer.textContent));
     }catch(e){R.push('FAIL exception: '+e.message)}
     fetch('/result',{method:'POST',body:R.join('\n')+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none')}).catch(()=>{});

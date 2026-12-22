@@ -291,9 +291,8 @@ body.selmode .c .ck{display:flex}.c.sel .ck{background:var(--acc);border-color:v
     <button id="rsBtn">Restore backup…</button>
     <p id="storeInfo"></p>
     <h3>Advanced</h3>
-    <button id="csvIn">Sync from spreadsheet (removes slabs not in it)…</button>
     <button class="dan" id="wipe">Delete all data on this device</button>
-    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.19.0</p>
+    <p id="appVer" style="text-align:right;font-size:11px;opacity:.6;margin-top:4px">v3.20.0</p>
   </div>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -596,9 +595,8 @@ function parseCSV(text){
   if(f!==''||row.length){row.push(f);rows.push(row)}
   return rows.filter(r=>r.some(c=>c.trim()!==''));
 }
-let addOnly=false;
-$('#csvAdd').onclick=()=>{addOnly=true;$('#csvIn').onclick()};
-$('#csvIn').onclick=async e=>{if(e)addOnly=false;
+/* Update from CSV: adds and fills, never removes. "Sync from spreadsheet" (removal of slabs not in the sheet) was removed in v3.20.0. */
+$('#csvAdd').onclick=async()=>{
   const f=await pick('.csv,text/csv,text/plain,text/comma-separated-values');if(!f)return;$('#menu').close();
   const rows=parseCSV(await readText(f));if(!rows.length)return toast('Empty file');
   const h=rows[0].map(x=>x.trim().toLowerCase()),col={};
@@ -610,7 +608,6 @@ $('#csvIn').onclick=async e=>{if(e)addOnly=false;
   col.grader=find(/grader|grading|company/);col.status=find(/^status|^statut/);col.fav=find(/^fav|^favori/);col.psaset=find(/^psa set/);col.front=find(/img_front|front/);col.back=find(/img_back|back/);col.year=find(/^year$|ann[ée]e/);col.pop=find(/^(psa )?pop(ulation)?$/);col.popDate=find(/^pop date/);
   let data=rows.slice(1);
   if(col.cert==null){if(okCert(certOf(rows[0][0]))){col.cert=0;data=rows}else return toast('No cert column found in the sheet',5000)}
-  const onlyAdd=addOnly;addOnly=false;
   /* CSV rules (see CLAUDE.md): a filled cell replaces the current value, an empty cell changes nothing.
      Tags are app-only (never read). POP DATE must be YYYY-MM-DD. Unknown status text is ignored. */
   const seen=new Set(),adds=[],upds=[],nf={};let noCert=0,badDate=0,badSt=0;
@@ -638,10 +635,7 @@ $('#csvIn').onclick=async e=>{if(e)addOnly=false;
     if(!confirm(msg))return toast('Nothing changed');}
   const now=Date.now();for(const n of adds)slabs.push(n);for(const [s,p] of upds){Object.assign(s,p);s.updatedAt=now}
   await write('slabs',[...adds,...upds.map(u=>u[0])]);const add=adds.length,upd=upds.length;
-  const gone=onlyAdd?[]:slabs.filter(s=>!seen.has(s.cert));let rm=0;
-  if(gone.length&&confirm(`${gone.length} slab(s) on this phone are not in the spreadsheet (sold?):\n${gone.slice(0,15).map(s=>'#'+s.cert).join(', ')}${gone.length>15?'…':''}\n\nOK = remove them and their scans.\nCancel = keep them.`)){
-    slabs=slabs.filter(s=>seen.has(s.cert));await write('slabs',[],gone.map(s=>s.id));rm=gone.length}
-  render();toast(`${add} added · ${upd} updated · ${rm} removed${skipped.length?` · ignored: ${skipped.join('; ')}`:''}`,7000);
+  render();toast(`${add} added · ${upd} updated${skipped.length?` · ignored: ${skipped.join('; ')}`:''}`,7000);
   if(slabs.some(s=>s.psaFront&&s.src!=='psa'))setTimeout(()=>$('#psaImgs').onclick(),700);
 };
 $('#csvOut').onclick=()=>{const q=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
@@ -1100,7 +1094,7 @@ async function getPsaImg(u){if(!u)return null;const big=u.replace('/small/','/la
   return null}
 $('#psaImgs').onclick=async()=>{
   const todo=slabs.filter(s=>s.psaFront&&s.src!=='psa');
-  if(!todo.length)return toast(slabs.some(s=>s.psaFront)?'All PSA scans already downloaded':'No scan links in your list yet: sync the CSV that has IMG_FRONT / IMG_BACK',5000);
+  if(!todo.length)return toast(slabs.some(s=>s.psaFront)?'All PSA scans already downloaded':'No scan links in your list yet: Update from CSV with a file that has IMG_FRONT / IMG_BACK',5000);
   if(!confirm(`Download official PSA scans for ${todo.length} slab(s)? Needs internet. A screenshot is replaced only if the download works.`))return;$('#menu').close();
   let saved=0,linked=0,fail=0;
   for(const [i,s] of todo.entries()){toast(`PSA scans ${i+1}/${todo.length}…`,0);
