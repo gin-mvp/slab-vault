@@ -7,7 +7,7 @@
 cd "$(dirname "$0")"; T="$(pwd)"; mkdir -p out
 E="/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
 HOOK='<head><script>window.__e=[];addEventListener("error",e=>__e.push(e.message));addEventListener("unhandledrejection",e=>__e.push("rej: "+(e.reason\&\&e.reason.message||e.reason)));</script>'
-[ $# -eq 0 ] && set -- browse roundtrip csv about collage viewer lists ebay
+[ $# -eq 0 ] && set -- browse roundtrip csv about collage viewer lists
 py -I srv.py 8765 & SP=$!; sleep 1.5; fails=0
 for t in "$@"; do
   sed "s#<head>#$HOOK#" ../index.html | awk -v f="$t.html" '/<\/body>/{while((getline l<f)>0)print l} {print}' > out/page.html

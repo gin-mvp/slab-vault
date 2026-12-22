@@ -75,7 +75,14 @@
       eReset.click();
       vwTools.click();await wait(30);ok('Edit again folds tools and sliders',!shown(vwBar)&&!shown(vwEnh)&&!vwTools.classList.contains('on'));
       vwTools.click();closeOverlay();await wait(100);openViewer(S[1]);await wait(50);ok('folded again next time',!shown(vwBar)&&!vwTools.classList.contains('on'));
-      vwEdit.click();await wait(50);ok('Edit Slab opens the slab form',det.open);det.close();closeOverlay();
+      vwEdit.click();await wait(50);ok('Edit Slab opens the slab form',det.open);
+      /* v3.13.0: long-press a scan in Edit Slab saves it as <cert>-f.jpg / <cert>-b.jpg */
+      {let got=[];const old=window.dlFiles;window.dlFiles=async f=>{got.push(...f)};const ims=[...dImg.querySelectorAll('img')],c=dCert.value;
+       for(const im of ims){const ev=new MouseEvent('contextmenu',{bubbles:true,cancelable:true});im.dispatchEvent(ev);ok('long-press '+im.alt+' blocks the native menu',ev.defaultPrevented)}
+       await until(()=>got.length===ims.length);window.dlFiles=old;
+       ok('long-press saves with cert names: '+got.map(f=>f.name).join(', '),ims.length===2&&got[0].name===c+'-f.jpg'&&got[1].name===c+'-b.jpg'&&got.every(f=>f.size>0));
+       ok('no eBay listing left',!document.getElementById('dEbay')&&!document.getElementById('ebay'))}
+      det.close();closeOverlay();
     }catch(e){R.push('FAIL exception: '+e.message+' '+(e.stack||'').split('\n')[1])}
     fetch('/result',{method:'POST',body:R.join('\n')+'\nerrors: '+(window.__e.length?window.__e.join(' ; '):'none')}).catch(()=>{});
   },800));
